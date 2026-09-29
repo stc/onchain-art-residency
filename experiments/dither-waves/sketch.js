@@ -1,10 +1,11 @@
 let waveFrequency = 0.08;
 let waveDirection = 30; // Degrees: 0–360.
-let ditherSize = 8; // Width and height of each dither square.
 let secondWaveFrequency = 0.08;
 let secondWaveDirection = 30; // Degrees: 0–360.
 let waveExposure = 1;
 let secondWaveExposure = 1;
+let sectionSizes = [1, 1, 1, 1];
+let sectionDitherSizes = [2, 4, 8, 16];
 
 const sourceSize = 128;
 
@@ -25,7 +26,7 @@ function draw() {
   background(0);
   drawSourceWave(direction, frequency, waveExposure);
   drawSourceWave(secondDirection, secondFrequency, secondWaveExposure);
-  drawDitheredWave(
+  drawDitheredSections(
     direction,
     frequency,
     waveExposure,
@@ -38,7 +39,6 @@ function draw() {
 function readControls() {
   waveFrequency = Number(document.getElementById('wave-frequency').value);
   waveDirection = Number(document.getElementById('wave-direction').value);
-  ditherSize = Number(document.getElementById('dither-size').value);
   secondWaveFrequency = Number(
     document.getElementById('second-wave-frequency').value,
   );
@@ -49,10 +49,15 @@ function readControls() {
   secondWaveExposure = Number(
     document.getElementById('second-wave-exposure').value,
   );
+  sectionSizes = [1, 2, 3, 4].map((section) =>
+    Number(document.getElementById(`section-${section}-size`).value),
+  );
+  sectionDitherSizes = [1, 2, 3, 4].map((section) =>
+    Number(document.getElementById(`section-${section}-dither`).value),
+  );
 
   document.getElementById('wave-frequency-value').value = waveFrequency;
   document.getElementById('wave-direction-value').value = waveDirection;
-  document.getElementById('dither-size-value').value = ditherSize;
   document.getElementById('second-wave-frequency-value').value =
     secondWaveFrequency;
   document.getElementById('second-wave-direction-value').value =
@@ -60,9 +65,21 @@ function readControls() {
   document.getElementById('wave-exposure-value').value = waveExposure;
   document.getElementById('second-wave-exposure-value').value =
     secondWaveExposure;
+
+  sectionSizes.forEach((size, index) => {
+    document.getElementById(`section-${index + 1}-size-value`).value = size;
+  });
+  sectionDitherSizes.forEach((size, index) => {
+    document.getElementById(`section-${index + 1}-dither-value`).value = size;
+  });
 }
 
 function drawSourceWave(direction, frequency, exposure) {
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.rect(0, 0, sourceSize, sourceSize);
+  drawingContext.clip();
+
   push();
   translate(sourceSize / 2, sourceSize / 2);
   rotate(direction);
@@ -80,9 +97,47 @@ function drawSourceWave(direction, frequency, exposure) {
   }
 
   pop();
+  drawingContext.restore();
 }
 
-function drawDitheredWave(
+function drawDitheredSections(
+  direction,
+  frequency,
+  exposure,
+  secondDirection,
+  secondFrequency,
+  secondExposure,
+) {
+  const totalSize = sectionSizes.reduce((sum, size) => sum + size, 0);
+  let sectionY = 0;
+  let sourceY = 0;
+
+  for (let section = 0; section < 4; section += 1) {
+    const sectionHeight = (sectionSizes[section] / totalSize) * sourceSize;
+    drawDitheredSection(
+      sourceSize,
+      sectionY,
+      sourceY,
+      sectionHeight,
+      sectionDitherSizes[section],
+      direction,
+      frequency,
+      exposure,
+      secondDirection,
+      secondFrequency,
+      secondExposure,
+    );
+    sectionY += sectionHeight;
+    sourceY += sectionHeight;
+  }
+}
+
+function drawDitheredSection(
+  offsetX,
+  offsetY,
+  sourceY,
+  sectionHeight,
+  ditherSize,
   direction,
   frequency,
   exposure,
@@ -92,7 +147,7 @@ function drawDitheredWave(
 ) {
   const size = max(1, floor(ditherSize));
   const columns = ceil(sourceSize / size);
-  const rows = ceil(sourceSize / size);
+  const rows = ceil(sectionHeight / size);
   const values = [];
 
   for (let y = 0; y < rows; y += 1) {
@@ -100,7 +155,7 @@ function drawDitheredWave(
 
     for (let x = 0; x < columns; x += 1) {
       const sampleX = min(x * size + size / 2, sourceSize - 1);
-      const sampleY = min(y * size + size / 2, sourceSize - 1);
+      const sampleY = min(sourceY + y * size + size / 2, sourceSize - 1);
       values[y][x] = combinedWaveBrightness(
         sampleX,
         sampleY,
@@ -123,7 +178,7 @@ function drawDitheredWave(
       const error = adjusted - output;
 
       fill(output);
-      rect(sourceSize + x * size, y * size, size, size);
+      rect(offsetX + x * size, offsetY + y * size, size, size);
 
       distributeError(values, x + 1, y, error * (7 / 16));
       distributeError(values, x - 1, y + 1, error * (3 / 16));
