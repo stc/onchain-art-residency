@@ -23,6 +23,20 @@ contract GenerativeSVG is ERC721 {
         nextTokenId++;
     }
 
+    function getRule(uint256 tokenId)
+        public
+        pure
+        returns (uint256)
+    {
+        uint256 seed = uint256(
+            keccak256(
+                abi.encodePacked(tokenId)
+            )
+        );
+
+        return seed & 255;
+    }
+
     function generateSVG(uint256 tokenId)
         public
         pure
@@ -44,7 +58,8 @@ contract GenerativeSVG is ERC721 {
 
             for (uint256 x = 0; x < SIZE; x++) {
 
-                uint16 mask = uint16(1) << uint16(x);
+                uint16 mask =
+                    uint16(1) << uint16(x);
 
                 if ((row & mask) != 0) {
 
