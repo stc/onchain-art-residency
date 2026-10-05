@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>On-chain Wolfram</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #000;
+            color: #fff;
+            font-family: "Courier New", monospace;
+        }
+
+        .container {
+            width: min(1100px, 92vw);
+            margin: 0 auto;
+            padding: 60px 0;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 40px;
+            font-size: 18px;
+            font-weight: normal;
+            letter-spacing: 0.15em;
+        }
+
+        #artwork {
+            width: min(600px, 80vw);
+            aspect-ratio: 1;
+            margin: 0 auto 30px;
+            border: 1px solid #333;
+            background: #000;
+        }
+
+        #artwork svg,
+        .token-image svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .info {
+            margin: 20px 0 30px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .info span { margin: 0 12px; }
+
+        button {
+            margin: 5px;
+            padding: 12px 24px;
+            border: 0;
+            background: #fff;
+            color: #000;
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        button:hover { background: #ccc; }
+        button:disabled { opacity: 0.4; cursor: default; }
+
+        #status {
+            min-height: 24px;
+            margin-top: 20px;
+            color: #888;
+            font-size: 12px;
+        }
+
+        #address {
+            margin-top: 15px;
+            color: #555;
+            font-size: 11px;
+            word-break: break-all;
+        }
+
+        .collection-title {
+            margin: 100px 0 30px;
+            font-size: 14px;
+            letter-spacing: 0.12em;
+        }
+
+        #collection {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            text-align: left;
+        }
+
+        .token-card {
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .token-image {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 1px solid #222;
+            background: #000;
+        }
+
+        .token-info {
+            padding-top: 10px;
+            color: #777;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .token-info strong {
+            color: #fff;
+            font-weight: normal;
+        }
+
+        .token-card:hover .token-image { border-color: #fff; }
+
+        @media (max-width: 800px) {
+            #collection { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 550px) {
+            #collection {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>ON-CHAIN WOLFRAM</h1>
+
+        <div id="artwork"></div>
+
+        <div class="info">
+            <span>TOKEN <strong id="token">—</strong></span>
+            <span>RULE <strong id="rule">—</strong></span>
+        </div>
+
+        <button id="connect" type="button">CONNECT METAMASK</button>
+        <button id="mint" type="button" disabled>MINT</button>
+
+        <div id="status" role="status">Loading collection...</div>
+        <div id="address"></div>
+
+        <h2 class="collection-title">COLLECTION</h2>
+        <div id="collection"></div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
