@@ -108,6 +108,7 @@ button:disabled {
 
 .token-card {
     min-width: 0;
+    cursor: pointer;
 }
 
 .token-image {
@@ -133,6 +134,10 @@ button:disabled {
 .token-info strong {
     color: #fff;
     font-weight: normal;
+}
+
+.token-card:hover .token-image {
+    border-color: #fff;
 }
 
 @media (max-width: 800px) {
@@ -183,7 +188,9 @@ button:disabled {
         MINT
     </button>
 
-    <div id="status"></div>
+    <div id="status">
+        Loading collection...
+    </div>
 
     <div id="address"></div>
 
@@ -202,6 +209,12 @@ button:disabled {
 const CONTRACT_ADDRESS =
     "0x0C40F3f9d74A2eF0Cd7D20DcC2a8772dA84a607d";
 
+const SEPOLIA_RPC =
+    "https://ethereum-sepolia-rpc.publicnode.com";
+
+const SEPOLIA_CHAIN_ID =
+    "0xaa36a7";
+
 const ABI = [
 
     "function mint()",
@@ -216,13 +229,19 @@ const ABI = [
 
 ];
 
-const SEPOLIA_CHAIN_ID =
-    "0xaa36a7";
+
+let readProvider;
 
 let metamaskProvider = null;
-let provider = null;
+
+let walletProvider = null;
+
 let signer = null;
-let contract = null;
+
+let readContract;
+
+let walletContract;
+
 
 const connectButton =
     document.getElementById("connect");
@@ -249,7 +268,28 @@ const collection =
     document.getElementById("collection");
 
 
-function findMetaMask() {
+function initializeReadOnlyProvider() {
+
+    readProvider =
+        new ethers.JsonRpcProvider(
+            SEPOLIA_RPC,
+            {
+                name: "sepolia",
+                chainId: 11155111
+            }
+        );
+
+    readContract =
+        new ethers.Contract(
+            CONTRACT_ADDRESS,
+            ABI,
+            readProvider
+        );
+
+}
+
+
+async function findMetaMask() {
 
     return new Promise((resolve) => {
 
@@ -264,10 +304,10 @@ function findMetaMask() {
             const info =
                 event.detail.info;
 
-            const walletProvider =
+            const provider =
                 event.detail.provider;
 
-            if (!info || !walletProvider) {
+            if (!info || !provider) {
                 return;
             }
 
@@ -276,8 +316,7 @@ function findMetaMask() {
                 info.name === "MetaMask"
             ) {
 
-                found =
-                    walletProvider;
+                found = provider;
 
             }
 
@@ -330,7 +369,9 @@ function findMetaMask() {
                         p => p.isMetaMask
                     );
 
-                resolve(provider || null);
+                resolve(
+                    provider || null
+                );
 
                 return;
             }
@@ -363,10 +404,6 @@ async function connectWallet() {
 
             return;
         }
-
-
-        statusElement.textContent =
-            "Connecting to MetaMask...";
 
 
         let chainId =
@@ -411,21 +448,21 @@ async function connectWallet() {
         });
 
 
-        provider =
+        walletProvider =
             new ethers.BrowserProvider(
                 metamaskProvider
             );
 
 
         signer =
-            await provider.getSigner();
+            await walletProvider.getSigner();
 
 
         const address =
             await signer.getAddress();
 
 
-        contract =
+        walletContract =
             new ethers.Contract(
                 CONTRACT_ADDRESS,
                 ABI,
@@ -448,10 +485,6 @@ async function connectWallet() {
         statusElement.textContent =
             "Connected to Sepolia.";
 
-
-        await loadCollection();
-
-
     } catch (error) {
 
         console.error(error);
@@ -466,30 +499,6 @@ async function connectWallet() {
 }
 
 
-async function loadArtwork(tokenId) {
-
-    const rule =
-        await contract.getRule(
-            tokenId
-        );
-
-    const svg =
-        await contract.generateSVG(
-            tokenId
-        );
-
-    tokenElement.textContent =
-        tokenId.toString();
-
-    ruleElement.textContent =
-        rule.toString();
-
-    artwork.innerHTML =
-        svg;
-
-}
-
-
 async function loadCollection() {
 
     try {
@@ -499,7 +508,7 @@ async function loadCollection() {
 
 
         const nextToken =
-            await contract.nextTokenId();
+            await readContract.nextTokenId();
 
 
         collection.innerHTML =
@@ -508,14 +517,15 @@ async function loadCollection() {
 
         if (nextToken === 0n) {
 
-            tokenElement.textContent =
-                "0";
+            const svg =
+                await readContract.generateSVG(0);
 
             const rule =
-                await contract.getRule(0);
+                await readContract.getRule(0);
 
-            const svg =
-                await contract.generateSVG(0);
+
+            tokenElement.textContent =
+                "0";
 
             ruleElement.textContent =
                 rule.toString();
@@ -523,8 +533,9 @@ async function loadCollection() {
             artwork.innerHTML =
                 svg;
 
+
             statusElement.textContent =
-                "Previewing token #0.";
+                "No tokens minted yet. Previewing token #0.";
 
             return;
         }
@@ -534,9 +545,12 @@ async function loadCollection() {
             nextToken - 1n;
 
 
-        await loadArtwork(
+        await loadMainArtwork(
             latestToken
         );
+
+
+        const promises = [];
 
 
         for (
@@ -545,9 +559,16 @@ async function loadCollection() {
             i++
         ) {
 
-            await loadTokenCard(i);
+            promises.push(
+                loadTokenCard(i)
+            );
 
         }
+
+
+        await Promise.all(
+            promises
+        );
 
 
         statusElement.textContent =
@@ -567,15 +588,40 @@ async function loadCollection() {
 }
 
 
-async function loadTokenCard(tokenId) {
+async function loadMainArtwork(tokenId) {
 
     const rule =
-        await contract.getRule(
+        await readContract.getRule(
             tokenId
         );
 
     const svg =
-        await contract.generateSVG(
+        await readContract.generateSVG(
+            tokenId
+        );
+
+
+    tokenElement.textContent =
+        tokenId.toString();
+
+    ruleElement.textContent =
+        rule.toString();
+
+    artwork.innerHTML =
+        svg;
+
+}
+
+
+async function loadTokenCard(tokenId) {
+
+    const rule =
+        await readContract.getRule(
+            tokenId
+        );
+
+    const svg =
+        await readContract.generateSVG(
             tokenId
         );
 
@@ -604,7 +650,6 @@ async function loadTokenCard(tokenId) {
         "token-info";
 
     info.innerHTML =
-
         "TOKEN <strong>#"
         +
         tokenId.toString()
@@ -649,10 +694,6 @@ async function loadTokenCard(tokenId) {
     );
 
 
-    card.style.cursor =
-        "pointer";
-
-
     collection.appendChild(
         card
     );
@@ -662,8 +703,14 @@ async function loadTokenCard(tokenId) {
 
 async function mint() {
 
-    if (!contract) {
-        return;
+    if (!walletContract) {
+
+        await connectWallet();
+
+        if (!walletContract) {
+            return;
+        }
+
     }
 
 
@@ -678,7 +725,7 @@ async function mint() {
 
 
         const tx =
-            await contract.mint();
+            await walletContract.mint();
 
 
         statusElement.textContent =
@@ -724,6 +771,12 @@ mintButton.addEventListener(
     "click",
     mint
 );
+
+
+initializeReadOnlyProvider();
+
+
+loadCollection();
 
 
 window.addEventListener(
