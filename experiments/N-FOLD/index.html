@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>N-FOLD — Random 256-bit Hash</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", monospace;
+      }
+
+      body {
+        box-sizing: border-box;
+        min-height: 100vh;
+        margin: 0;
+        padding: 2rem;
+        display: grid;
+        place-items: center;
+        background: #111;
+        color: #eee;
+      }
+
+      main {
+        width: min(100%, 720px);
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: clamp(2rem, 8vw, 5rem);
+        letter-spacing: 0.08em;
+      }
+
+      p {
+        color: #aaa;
+        line-height: 1.5;
+      }
+
+      #hash {
+        min-height: 4.5em;
+        margin: 2rem 0;
+        padding: 1rem;
+        overflow-wrap: anywhere;
+        border: 1px solid #444;
+        background: #1d1d1d;
+        color: #9cffc7;
+        line-height: 1.5;
+      }
+
+      button {
+        padding: 0.75rem 1rem;
+        border: 1px solid #eee;
+        background: #eee;
+        color: #111;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #9cffc7;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>N-FOLD</h1>
+      <p>Generate a fresh Ethereum-style 256-bit value.</p>
+      <output id="hash" aria-live="polite">Click the button to generate a hash.</output>
+      <button id="generate" type="button">Generate 256-bit hash</button>
+    </main>
+
+    <script>
+      /**
+       * Return 32 cryptographically secure random bytes as an Ethereum-style
+       * hexadecimal value: 0x followed by 64 lowercase hex characters.
+       *
+       * This generates a random 256-bit value. It is not a Keccak-256 digest
+       * of input data; Ethereum uses the same 32-byte hexadecimal format for
+       * both kinds of values.
+       */
+      function generateRandomHash() {
+        const bytes = new Uint8Array(32);
+        crypto.getRandomValues(bytes);
+
+        return `0x${Array.from(bytes, (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('')}`;
+      }
+
+      const hashOutput = document.getElementById('hash');
+      const generateButton = document.getElementById('generate');
+
+      function renderHash() {
+        hashOutput.textContent = generateRandomHash();
+      }
+
+      generateButton.addEventListener('click', renderHash);
+      renderHash();
+    </script>
+  </body>
+</html>
