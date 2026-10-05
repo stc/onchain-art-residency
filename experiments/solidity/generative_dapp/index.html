@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Wolfram Generative</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #000;
+    color: #fff;
+    font-family: "Courier New", monospace;
+    min-height: 100vh;
+}
+
+.container {
+    width: min(1100px, 92vw);
+    margin: 0 auto;
+    text-align: center;
+    padding: 60px 0;
+}
+
+h1 {
+    font-size: 18px;
+    font-weight: normal;
+    letter-spacing: 0.15em;
+    margin: 0 0 40px;
+}
+
+#artwork {
+    width: min(600px, 80vw);
+    aspect-ratio: 1;
+    margin: 0 auto 30px;
+    background: #000;
+    border: 1px solid #333;
+}
+
+#artwork svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.info {
+    margin: 20px 0 30px;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.info span {
+    margin: 0 12px;
+}
+
+button {
+    background: #fff;
+    color: #000;
+    border: none;
+    padding: 12px 24px;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #ccc;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+#status {
+    margin-top: 20px;
+    min-height: 24px;
+    font-size: 12px;
+    color: #888;
+}
+
+#address {
+    margin-top: 15px;
+    font-size: 11px;
+    color: #555;
+    word-break: break-all;
+}
+
+.collection-title {
+    margin-top: 100px;
+    margin-bottom: 30px;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+}
+
+#collection {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    text-align: left;
+}
+
+.token-card {
+    min-width: 0;
+}
+
+.token-image {
+    width: 100%;
+    aspect-ratio: 1;
+    background: #000;
+    border: 1px solid #222;
+}
+
+.token-image svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.token-info {
+    padding-top: 10px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: #777;
+}
+
+.token-info strong {
+    color: #fff;
+    font-weight: normal;
+}
+
+@media (max-width: 800px) {
+
+    #collection {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+}
+
+@media (max-width: 550px) {
+
+    #collection {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>WOLFRAM GENERATIVE</h1>
+
+    <div id="artwork"></div>
+
+    <div class="info">
+
+        <span>
+            TOKEN <strong id="token">—</strong>
+        </span>
+
+        <span>
+            RULE <strong id="rule">—</strong>
+        </span>
+
+    </div>
+
+    <button id="connect">
+        CONNECT METAMASK
+    </button>
+
+    <button id="mint" disabled>
+        MINT
+    </button>
+
+    <div id="status"></div>
+
+    <div id="address"></div>
+
+    <div class="collection-title">
+        COLLECTION
+    </div>
+
+    <div id="collection"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+
+<script>
+
+const CONTRACT_ADDRESS =
+    "0x0C40F3f9d74A2eF0Cd7D20DcC2a8772dA84a607d";
+
+const ABI = [
+
+    "function mint()",
+
+    "function nextTokenId() view returns (uint256)",
+
+    "function getRule(uint256 tokenId) view returns (uint256)",
+
+    "function generateSVG(uint256 tokenId) view returns (string)",
+
+    "function tokenURI(uint256 tokenId) view returns (string)"
+
+];
+
+const SEPOLIA_CHAIN_ID =
+    "0xaa36a7";
+
+let metamaskProvider = null;
+let provider = null;
+let signer = null;
+let contract = null;
+
+const connectButton =
+    document.getElementById("connect");
+
+const mintButton =
+    document.getElementById("mint");
+
+const artwork =
+    document.getElementById("artwork");
+
+const tokenElement =
+    document.getElementById("token");
+
+const ruleElement =
+    document.getElementById("rule");
+
+const statusElement =
+    document.getElementById("status");
+
+const addressElement =
+    document.getElementById("address");
+
+const collection =
+    document.getElementById("collection");
+
+
+function findMetaMask() {
+
+    return new Promise((resolve) => {
+
+        let found = null;
+
+        function handleProvider(event) {
+
+            if (!event.detail) {
+                return;
+            }
+
+            const info =
+                event.detail.info;
+
+            const walletProvider =
+                event.detail.provider;
+
+            if (!info || !walletProvider) {
+                return;
+            }
+
+            if (
+                info.rdns === "io.metamask" ||
+                info.name === "MetaMask"
+            ) {
+
+                found =
+                    walletProvider;
+
+            }
+
+        }
+
+        window.addEventListener(
+            "eip6963:announceProvider",
+            handleProvider
+        );
+
+        window.dispatchEvent(
+            new Event(
+                "eip6963:requestProvider"
+            )
+        );
+
+        setTimeout(() => {
+
+            window.removeEventListener(
+                "eip6963:announceProvider",
+                handleProvider
+            );
+
+            if (found) {
+
+                resolve(found);
+
+                return;
+            }
+
+            if (
+                window.ethereum &&
+                window.ethereum.isMetaMask
+            ) {
+
+                resolve(
+                    window.ethereum
+                );
+
+                return;
+            }
+
+            if (
+                window.ethereum &&
+                window.ethereum.providers
+            ) {
+
+                const provider =
+                    window.ethereum.providers.find(
+                        p => p.isMetaMask
+                    );
+
+                resolve(provider || null);
+
+                return;
+            }
+
+            resolve(null);
+
+        }, 500);
+
+    });
+
+}
+
+
+async function connectWallet() {
+
+    try {
+
+        statusElement.textContent =
+            "Finding MetaMask...";
+
+
+        metamaskProvider =
+            await findMetaMask();
+
+
+        if (!metamaskProvider) {
+
+            statusElement.textContent =
+                "MetaMask not found.";
+
+            return;
+        }
+
+
+        statusElement.textContent =
+            "Connecting to MetaMask...";
+
+
+        let chainId =
+            await metamaskProvider.request({
+                method: "eth_chainId"
+            });
+
+
+        if (
+            chainId.toLowerCase() !==
+            SEPOLIA_CHAIN_ID
+        ) {
+
+            statusElement.textContent =
+                "Switching to Sepolia...";
+
+
+            await metamaskProvider.request({
+
+                method:
+                    "wallet_switchEthereumChain",
+
+                params: [
+                    {
+                        chainId:
+                            SEPOLIA_CHAIN_ID
+                    }
+                ]
+
+            });
+
+        }
+
+
+        await metamaskProvider.request({
+
+            method:
+                "eth_requestAccounts",
+
+            params: []
+
+        });
+
+
+        provider =
+            new ethers.BrowserProvider(
+                metamaskProvider
+            );
+
+
+        signer =
+            await provider.getSigner();
+
+
+        const address =
+            await signer.getAddress();
+
+
+        contract =
+            new ethers.Contract(
+                CONTRACT_ADDRESS,
+                ABI,
+                signer
+            );
+
+
+        addressElement.textContent =
+            address;
+
+
+        connectButton.textContent =
+            "CONNECTED";
+
+
+        mintButton.disabled =
+            false;
+
+
+        statusElement.textContent =
+            "Connected to Sepolia.";
+
+
+        await loadCollection();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        statusElement.textContent =
+            error.shortMessage ||
+            error.message ||
+            "Connection failed.";
+
+    }
+
+}
+
+
+async function loadArtwork(tokenId) {
+
+    const rule =
+        await contract.getRule(
+            tokenId
+        );
+
+    const svg =
+        await contract.generateSVG(
+            tokenId
+        );
+
+    tokenElement.textContent =
+        tokenId.toString();
+
+    ruleElement.textContent =
+        rule.toString();
+
+    artwork.innerHTML =
+        svg;
+
+}
+
+
+async function loadCollection() {
+
+    try {
+
+        statusElement.textContent =
+            "Loading collection...";
+
+
+        const nextToken =
+            await contract.nextTokenId();
+
+
+        collection.innerHTML =
+            "";
+
+
+        if (nextToken === 0n) {
+
+            tokenElement.textContent =
+                "0";
+
+            const rule =
+                await contract.getRule(0);
+
+            const svg =
+                await contract.generateSVG(0);
+
+            ruleElement.textContent =
+                rule.toString();
+
+            artwork.innerHTML =
+                svg;
+
+            statusElement.textContent =
+                "Previewing token #0.";
+
+            return;
+        }
+
+
+        const latestToken =
+            nextToken - 1n;
+
+
+        await loadArtwork(
+            latestToken
+        );
+
+
+        for (
+            let i = 0n;
+            i < nextToken;
+            i++
+        ) {
+
+            await loadTokenCard(i);
+
+        }
+
+
+        statusElement.textContent =
+            "Collection loaded.";
+
+    } catch (error) {
+
+        console.error(error);
+
+        statusElement.textContent =
+            error.shortMessage ||
+            error.message ||
+            "Could not load collection.";
+
+    }
+
+}
+
+
+async function loadTokenCard(tokenId) {
+
+    const rule =
+        await contract.getRule(
+            tokenId
+        );
+
+    const svg =
+        await contract.generateSVG(
+            tokenId
+        );
+
+
+    const card =
+        document.createElement("div");
+
+    card.className =
+        "token-card";
+
+
+    const image =
+        document.createElement("div");
+
+    image.className =
+        "token-image";
+
+    image.innerHTML =
+        svg;
+
+
+    const info =
+        document.createElement("div");
+
+    info.className =
+        "token-info";
+
+    info.innerHTML =
+
+        "TOKEN <strong>#"
+        +
+        tokenId.toString()
+        +
+        "</strong><br>"
+        +
+        "RULE <strong>"
+        +
+        rule.toString()
+        +
+        "</strong>";
+
+
+    card.appendChild(
+        image
+    );
+
+    card.appendChild(
+        info
+    );
+
+
+    card.addEventListener(
+        "click",
+        () => {
+
+            tokenElement.textContent =
+                tokenId.toString();
+
+            ruleElement.textContent =
+                rule.toString();
+
+            artwork.innerHTML =
+                svg;
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+
+        }
+    );
+
+
+    card.style.cursor =
+        "pointer";
+
+
+    collection.appendChild(
+        card
+    );
+
+}
+
+
+async function mint() {
+
+    if (!contract) {
+        return;
+    }
+
+
+    try {
+
+        mintButton.disabled =
+            true;
+
+
+        statusElement.textContent =
+            "Waiting for MetaMask...";
+
+
+        const tx =
+            await contract.mint();
+
+
+        statusElement.textContent =
+            "Transaction submitted...";
+
+
+        await tx.wait();
+
+
+        statusElement.textContent =
+            "Minted successfully.";
+
+
+        await loadCollection();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        statusElement.textContent =
+            error.shortMessage ||
+            error.message ||
+            "Mint failed.";
+
+    } finally {
+
+        mintButton.disabled =
+            false;
+
+    }
+
+}
+
+
+connectButton.addEventListener(
+    "click",
+    connectWallet
+);
+
+
+mintButton.addEventListener(
+    "click",
+    mint
+);
+
+
+window.addEventListener(
+    "eip6963:announceProvider",
+    (event) => {
+
+        if (!event.detail) {
+            return;
+        }
+
+        if (
+            event.detail.info &&
+            event.detail.info.rdns ===
+                "io.metamask"
+        ) {
+
+            metamaskProvider =
+                event.detail.provider;
+
+        }
+
+    }
+);
+
+
+window.dispatchEvent(
+    new Event(
+        "eip6963:requestProvider"
+    )
+);
+
+</script>
+
+</body>
+</html>
