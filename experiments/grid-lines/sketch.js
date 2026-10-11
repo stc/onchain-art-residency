@@ -1,7 +1,11 @@
-const AREA_COUNT = 10;
+const AREA_COUNT = 3;
 const MIN_LINES = 2;
-const MAX_LINES = 200;
+const MAX_LINES = 100;
+const INTERVAL_MODE = 'random'; // 'equal' or 'random'
 const AREAS = randomizeAreas(AREA_COUNT);
+const RANDOM_LINE_POSITIONS = AREAS.map(([, lineCount]) =>
+  createRandomLinePositions(lineCount),
+);
 const AREA_SPEEDS = AREAS.map((_, index) =>
   (index % 2 === 0 ? 1 : -1) * (4 + index * 2),
 );
@@ -21,6 +25,12 @@ function randomizeAreas(areaCount) {
 
     return [position, lineCount];
   });
+}
+
+function createRandomLinePositions(lineCount) {
+  return Array.from({ length: lineCount }, () => Math.random()).sort(
+    (first, second) => first - second,
+  );
 }
 
 const canvas = document.getElementById('canvas');
@@ -48,14 +58,30 @@ function drawLines(width, height) {
 
   for (const [index, [position, lineCount]] of AREAS.entries()) {
     const right = Math.max(left, Math.min(position, 1) * width);
-    drawArea(left, right, height, lineCount, AREA_OFFSETS[index]);
+    drawArea(
+      left,
+      right,
+      height,
+      lineCount,
+      AREA_OFFSETS[index],
+      RANDOM_LINE_POSITIONS[index],
+    );
     left = right;
   }
 }
 
-function drawArea(left, right, height, lineCount, offset) {
+function drawArea(left, right, height, lineCount, offset, randomPositions) {
   if (right <= left || lineCount <= 0) return;
 
+  if (INTERVAL_MODE === 'random') {
+    drawRandomIntervalLines(left, right, height, offset, randomPositions);
+    return;
+  }
+
+  drawEqualIntervalLines(left, right, height, lineCount, offset);
+}
+
+function drawEqualIntervalLines(left, right, height, lineCount, offset) {
   const interval = height / lineCount;
   context.lineWidth = interval / 2;
   context.beginPath();
@@ -67,6 +93,23 @@ function drawArea(left, right, height, lineCount, offset) {
   }
 
   context.stroke();
+}
+
+function drawRandomIntervalLines(left, right, height, offset, positions) {
+  positions.forEach((position, index) => {
+    const nextPosition = positions[(index + 1) % positions.length];
+    const interval =
+      (index === positions.length - 1
+        ? 1 - position + nextPosition
+        : nextPosition - position) * height;
+    const y = ((position * height + offset) % height + height) % height;
+
+    context.lineWidth = interval / 2;
+    context.beginPath();
+    context.moveTo(left, y);
+    context.lineTo(right, y);
+    context.stroke();
+  });
 }
 
 function animate(time) {
