@@ -1,14 +1,18 @@
 const AREA_COUNT = 3;
-const MIN_LINES = 2;
-const MAX_LINES = 100;
-const INTERVAL_MODE = 'random'; // 'equal' or 'random'
+const MIN_LINES = 1;
+const MAX_LINES = 10;
+const MIN_SPEED = 4;
+const MAX_SPEED = 14;
+
+let AREA_INTERVAL_MODES = [];
+for(let i=0; i<AREA_COUNT; i++) {
+  Math.random() > 0.5 ? AREA_INTERVAL_MODES[i] = 'random' : AREA_INTERVAL_MODES[i] = 'equal';
+}
 const AREAS = randomizeAreas(AREA_COUNT);
-const RANDOM_LINE_POSITIONS = AREAS.map(([, lineCount]) =>
-  createRandomLinePositions(lineCount),
+const LINE_POSITIONS = AREAS.map(([, lineCount], index) =>
+  createLinePositions(lineCount, AREA_INTERVAL_MODES[index] === 'random'),
 );
-const AREA_SPEEDS = AREAS.map((_, index) =>
-  (index % 2 === 0 ? 1 : -1) * (4 + index * 2),
-);
+const AREA_SPEEDS = AREAS.map(() => randomSpeed());
 const AREA_OFFSETS = AREAS.map(() => 0);
 let previousTime = 0;
 
@@ -27,10 +31,18 @@ function randomizeAreas(areaCount) {
   });
 }
 
-function createRandomLinePositions(lineCount) {
-  return Array.from({ length: lineCount }, () => Math.random()).sort(
-    (first, second) => first - second,
+function createLinePositions(lineCount, random) {
+  const positions = Array.from({ length: lineCount }, (_, index) =>
+    random ? Math.random() : index / lineCount,
   );
+
+  return random ? positions.sort((first, second) => first - second) : positions;
+}
+
+function randomSpeed() {
+  const magnitude =
+    Math.floor(Math.random() * (MAX_SPEED - MIN_SPEED + 1)) + MIN_SPEED;
+  return Math.random() < 0.5 ? -magnitude : magnitude;
 }
 
 const canvas = document.getElementById('canvas');
@@ -62,40 +74,16 @@ function drawLines(width, height) {
       left,
       right,
       height,
-      lineCount,
       AREA_OFFSETS[index],
-      RANDOM_LINE_POSITIONS[index],
+      LINE_POSITIONS[index],
     );
     left = right;
   }
 }
 
-function drawArea(left, right, height, lineCount, offset, randomPositions) {
-  if (right <= left || lineCount <= 0) return;
+function drawArea(left, right, height, offset, positions) {
+  if (right <= left || positions.length === 0) return;
 
-  if (INTERVAL_MODE === 'random') {
-    drawRandomIntervalLines(left, right, height, offset, randomPositions);
-    return;
-  }
-
-  drawEqualIntervalLines(left, right, height, lineCount, offset);
-}
-
-function drawEqualIntervalLines(left, right, height, lineCount, offset) {
-  const interval = height / lineCount;
-  context.lineWidth = interval / 2;
-  context.beginPath();
-
-  for (let index = 0; index < lineCount; index += 1) {
-    const y = ((index * interval + offset) % height + height) % height;
-    context.moveTo(left, y);
-    context.lineTo(right, y);
-  }
-
-  context.stroke();
-}
-
-function drawRandomIntervalLines(left, right, height, offset, positions) {
   positions.forEach((position, index) => {
     const nextPosition = positions[(index + 1) % positions.length];
     const interval =
