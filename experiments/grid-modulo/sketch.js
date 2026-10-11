@@ -1,10 +1,10 @@
-const TOKEN_ID = 5;
+const TOKEN_ID = 10;
 
 const MIN_LINE_COUNT = 100;
-const MAX_LINE_COUNT = 300;
+const MAX_LINE_COUNT = 500;
 const MIN_SPEED = 4;
 const MAX_SPEED = 30;
-const MAX_MODULO = 20;
+const MAX_MODULO = 50;
 
 const AREAS = createAreas(TOKEN_ID);
 
@@ -19,7 +19,12 @@ function generatePseudocode() {
 
   return [
     'INPUT token ID = ' + TOKEN_ID,
-    'INITIALIZE deterministic random generator with token ID',
+    'INITIALIZE RANDOM_STATE = token ID modulo 2^32',
+    'FUNCTION RANDOM():',
+    '  RANDOM_STATE = LOWEST_32_BITS(1664525 * RANDOM_STATE + 1013904223)',
+    '  RETURN RANDOM_STATE / 4294967296',
+    'FUNCTION RANDOM_INTEGER(minimum, maximum):',
+    '  RETURN minimum + FLOOR(RANDOM() * (maximum - minimum + 1))',
     'AREA_COUNT = token ID',
     'GENERATE AREA_COUNT - 1 random positions between 0 and 1',
     'SORT the positions from left to right',
