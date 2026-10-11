@@ -1,4 +1,4 @@
-const TOKEN_ID = 10;
+const TOKEN_ID = 5;
 
 const MIN_LINE_COUNT = 100;
 const MAX_LINE_COUNT = 500;
@@ -43,7 +43,7 @@ function generatePseudocode() {
 console.log(generatePseudocode());
 
 function createAreas(tokenID) {
-  const random = R(tokenID);
+  const random = seededRandom(tokenID);
   const areaCount = Math.max(0, Math.floor(tokenID));
 
   if (areaCount === 0) return [];
@@ -72,7 +72,7 @@ function randomSpeed(random) {
   return random() < 0.5 ? -magnitude : magnitude;
 }
 
-function R(tokenID) {
+function seededRandom(tokenID) {
   let state = tokenID >>> 0;
 
   return () => {
