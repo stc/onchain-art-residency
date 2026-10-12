@@ -1,4 +1,4 @@
-const TOKEN_ID = 32;
+const TOKEN_ID = 5;
 
 const RANDOM_MODULUS = 2 ** 32;
 const MIN_LINES = 1;
