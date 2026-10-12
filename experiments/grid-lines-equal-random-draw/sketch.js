@@ -1,47 +1,48 @@
-const TOKEN_ID = 5;
-
-const RANDOM_MODULUS = 2 ** 32;
+const AREA_COUNT = 3;
 const MIN_LINES = 1;
 const MAX_LINES = 300;
 const MIN_SPEED = 4;
 const MAX_SPEED = 30;
 
-let randomState = TOKEN_ID >>> 0;
-const AREAS = createAreas(TOKEN_ID);
-const LINE_POSITIONS = AREAS.map((area) => createLinePositions(area.lineCount));
+let AREA_INTERVAL_MODES = [];
+for(let i=0; i<AREA_COUNT; i++) {
+  Math.random() > 1 ? AREA_INTERVAL_MODES[i] = 'random' : AREA_INTERVAL_MODES[i] = 'equal';
+}
+const AREAS = randomizeAreas(AREA_COUNT);
+const LINE_POSITIONS = AREAS.map(([, lineCount], index) =>
+  createLinePositions(lineCount, AREA_INTERVAL_MODES[index] === 'random'),
+);
+const AREA_SPEEDS = AREAS.map(() => randomSpeed());
 const AREA_OFFSETS = AREAS.map(() => 0);
 let previousTime = 0;
 
-function nextRandom() {
-  randomState = (Math.imul(1_664_525, randomState) + 1_013_904_223) >>> 0;
-  return randomState;
-}
+function randomizeAreas(areaCount) {
+  const positions = Array.from({ length: Math.max(0, areaCount - 1) }, () =>
+    Math.random(),
+  ).sort((first, second) => first - second);
 
-function randomInteger(minimum, maximum) {
-  const state = nextRandom();
-  return minimum + Math.floor((state * (maximum - minimum + 1)) / RANDOM_MODULUS);
-}
+  return Array.from({ length: areaCount }, (_, index) => {
+    const position = index === areaCount - 1 ? 1 : positions[index];
+    const lineCount = Math.floor(
+      Math.random() * (MAX_LINES - MIN_LINES + 1) + MIN_LINES,
+    );
 
-function createAreas(areaCount) {
-  const positions = Array.from(
-    { length: Math.max(0, areaCount - 1) },
-    nextRandom,
-  )
-    .map((position) => position / RANDOM_MODULUS)
-    .sort((first, second) => first - second);
-  positions.push(1);
-
-  return positions.map((position) => {
-    const lineCount = randomInteger(MIN_LINES, MAX_LINES);
-    const magnitude = randomInteger(MIN_SPEED, MAX_SPEED);
-    const speed = nextRandom() < RANDOM_MODULUS / 2 ? -magnitude : magnitude;
-
-    return { position, lineCount, speed };
+    return [position, lineCount];
   });
 }
 
-function createLinePositions(lineCount) {
-  return Array.from({ length: lineCount }, (_, index) => index / lineCount);
+function createLinePositions(lineCount, random) {
+  const positions = Array.from({ length: lineCount }, (_, index) =>
+    random ? Math.random() : index / lineCount,
+  );
+
+  return random ? positions.sort((first, second) => first - second) : positions;
+}
+
+function randomSpeed() {
+  const magnitude =
+    Math.floor(Math.random() * (MAX_SPEED - MIN_SPEED + 1)) + MIN_SPEED;
+  return Math.random() < 0.5 ? -magnitude : magnitude;
 }
 
 const canvas = document.getElementById('canvas');
@@ -67,8 +68,8 @@ function drawLines(width, height) {
 
   let left = 0;
 
-  for (const [index, area] of AREAS.entries()) {
-    const right = Math.max(left, Math.min(area.position, 1) * width);
+  for (const [index, [position, lineCount]] of AREAS.entries()) {
+    const right = Math.max(left, Math.min(position, 1) * width);
     drawArea(
       left,
       right,
@@ -105,7 +106,7 @@ function animate(time) {
 
   AREA_OFFSETS.forEach((_, index) => {
     AREA_OFFSETS[index] =
-      (AREA_OFFSETS[index] + AREAS[index].speed * elapsed) % window.innerHeight;
+      (AREA_OFFSETS[index] + AREA_SPEEDS[index] * elapsed) % window.innerHeight;
   });
 
   drawLines(window.innerWidth, window.innerHeight);

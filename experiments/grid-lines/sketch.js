@@ -1,48 +1,96 @@
-const AREA_COUNT = 3;
+const TOKEN_ID = 5;
+
+const RANDOM_MODULUS = 2 ** 32;
 const MIN_LINES = 1;
 const MAX_LINES = 300;
 const MIN_SPEED = 4;
 const MAX_SPEED = 30;
 
-let AREA_INTERVAL_MODES = [];
-for(let i=0; i<AREA_COUNT; i++) {
-  Math.random() > 1 ? AREA_INTERVAL_MODES[i] = 'random' : AREA_INTERVAL_MODES[i] = 'equal';
-}
-const AREAS = randomizeAreas(AREA_COUNT);
-const LINE_POSITIONS = AREAS.map(([, lineCount], index) =>
-  createLinePositions(lineCount, AREA_INTERVAL_MODES[index] === 'random'),
-);
-const AREA_SPEEDS = AREAS.map(() => randomSpeed());
+const AREAS = createAreas(TOKEN_ID);
+const LINE_POSITIONS = AREAS.map((area) => createLinePositions(area.lineCount));
 const AREA_OFFSETS = AREAS.map(() => 0);
 let previousTime = 0;
 
-function randomizeAreas(areaCount) {
-  const positions = Array.from({ length: Math.max(0, areaCount - 1) }, () =>
-    Math.random(),
-  ).sort((first, second) => first - second);
+function createRandomGenerator(tokenId) {
+  let state = tokenId >>> 0;
 
-  return Array.from({ length: areaCount }, (_, index) => {
-    const position = index === areaCount - 1 ? 1 : positions[index];
-    const lineCount = Math.floor(
-      Math.random() * (MAX_LINES - MIN_LINES + 1) + MIN_LINES,
-    );
+  return () => {
+    state = (Math.imul(1_664_525, state) + 1_013_904_223) >>> 0;
+    return state;
+  };
+}
 
-    return [position, lineCount];
+function randomInteger(nextRandom, minimum, maximum) {
+  const state = nextRandom();
+  return minimum + Math.floor((state * (maximum - minimum + 1)) / RANDOM_MODULUS);
+}
+
+function createAreas(tokenId) {
+  const nextRandom = createRandomGenerator(tokenId);
+  const areaCount = tokenId;
+  const positions = Array.from(
+    { length: Math.max(0, areaCount - 1) },
+    () => nextRandom(),
+  )
+    .map((position) => position / RANDOM_MODULUS)
+    .sort((first, second) => first - second);
+  positions.push(1);
+
+  return positions.map((position) => {
+    const lineCount = randomInteger(nextRandom, MIN_LINES, MAX_LINES);
+    const magnitude = randomInteger(nextRandom, MIN_SPEED, MAX_SPEED);
+    const speed = nextRandom() < RANDOM_MODULUS / 2 ? -magnitude : magnitude;
+
+    return { position, lineCount, speed };
   });
 }
 
-function createLinePositions(lineCount, random) {
-  const positions = Array.from({ length: lineCount }, (_, index) =>
-    random ? Math.random() : index / lineCount,
+function generatePseudocode(tokenId = TOKEN_ID) {
+  const areas = createAreas(tokenId);
+  const derivedValues = areas.map(
+    (area, index) =>
+      `  AREA ${index + 1}: position = ${area.position}, lineCount = ${area.lineCount}, speed = ${area.speed}`,
   );
 
-  return random ? positions.sort((first, second) => first - second) : positions;
+  return [
+    `TOKEN_ID = ${tokenId} (INPUT TOKEN ID)`,
+    '',
+    'CONSTANT RANDOM_MODULUS = 2^32',
+    `CONSTANT MIN_LINES = ${MIN_LINES}`,
+    `CONSTANT MAX_LINES = ${MAX_LINES}`,
+    `CONSTANT MIN_SPEED = ${MIN_SPEED}`,
+    `CONSTANT MAX_SPEED = ${MAX_SPEED}`,
+    '',
+    'FUNCTION NEXT_RANDOM()',
+    '  state = (1,664,525 * state + 1,013,904,223) MODULO 2^32',
+    '  RETURN state',
+    '',
+    'FUNCTION RANDOM_INTEGER(minimum, maximum)',
+    '  state = NEXT_RANDOM()',
+    '  RETURN minimum + FLOOR(state * (maximum - minimum + 1) / RANDOM_MODULUS)',
+    '',
+    'AREA_COUNT = TOKEN_ID',
+    'STATE = TOKEN_ID MODULO RANDOM_MODULUS',
+    'GENERATE AREA_COUNT - 1 positions with NEXT_RANDOM()',
+    'CONVERT positions to the range 0 through 1 and sort them',
+    'APPEND position 1 as the right edge',
+    'FOR each position',
+    '  lineCount = RANDOM_INTEGER(MIN_LINES, MAX_LINES)',
+    '  magnitude = RANDOM_INTEGER(MIN_SPEED, MAX_SPEED)',
+    '  speed = positive or negative magnitude based on NEXT_RANDOM()',
+    '  line positions are index / lineCount (equal intervals)',
+    'END FOR',
+    '',
+    'TOKEN-ID DERIVED VALUES',
+    ...derivedValues,
+  ].join('\n');
 }
 
-function randomSpeed() {
-  const magnitude =
-    Math.floor(Math.random() * (MAX_SPEED - MIN_SPEED + 1)) + MIN_SPEED;
-  return Math.random() < 0.5 ? -magnitude : magnitude;
+window.generatePseudocode = generatePseudocode;
+console.log(generatePseudocode());
+
+function createLinePositions(lineCount) {
+  return Array.from({ length: lineCount }, (_, index) => index / lineCount);
 }
 
 const canvas = document.getElementById('canvas');
@@ -68,8 +116,8 @@ function drawLines(width, height) {
 
   let left = 0;
 
-  for (const [index, [position, lineCount]] of AREAS.entries()) {
-    const right = Math.max(left, Math.min(position, 1) * width);
+  for (const [index, area] of AREAS.entries()) {
+    const right = Math.max(left, Math.min(area.position, 1) * width);
     drawArea(
       left,
       right,
@@ -106,7 +154,7 @@ function animate(time) {
 
   AREA_OFFSETS.forEach((_, index) => {
     AREA_OFFSETS[index] =
-      (AREA_OFFSETS[index] + AREA_SPEEDS[index] * elapsed) % window.innerHeight;
+      (AREA_OFFSETS[index] + AREAS[index].speed * elapsed) % window.innerHeight;
   });
 
   drawLines(window.innerWidth, window.innerHeight);
