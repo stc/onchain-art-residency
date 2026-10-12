@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grid Lines Renderer Test</title>
+    <style>
+      * { box-sizing: border-box; }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        font-family: sans-serif;
+        background: #222;
+        color: #fff;
+      }
+
+      body {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 12px;
+        padding: 12px;
+      }
+
+      aside {
+        display: flex;
+        min-height: 0;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      textarea {
+        min-height: 0;
+        flex: 1;
+        width: 100%;
+        resize: none;
+        padding: 10px;
+        border: 1px solid #555;
+        background: #111;
+        color: #fff;
+        font: 12px/1.4 monospace;
+      }
+
+      input, button {
+        padding: 8px;
+        border: 1px solid #555;
+        background: #111;
+        color: #fff;
+        font: inherit;
+      }
+
+      button { cursor: pointer; }
+      button:hover { background: #333; }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 1px solid #555;
+        background: #000;
+      }
+
+      @media (max-width: 700px) {
+        body { grid-template-columns: 1fr; grid-template-rows: 45% 55%; }
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <label for="token-id">Embedded token ID</label>
+      <input id="token-id" type="number" min="0" value="5" />
+      <label for="renderer-code">Paste rendererCode() output</label>
+      <textarea id="renderer-code" spellcheck="false" placeholder="Paste the JavaScript returned by rendererCode() here"></textarea>
+      <button id="run" type="button">Run renderer</button>
+    </aside>
+
+    <iframe id="preview" title="Renderer preview"></iframe>
+
+    <script>
+      const codeInput = document.getElementById("renderer-code");
+      const tokenInput = document.getElementById("token-id");
+      const preview = document.getElementById("preview");
+
+      function runRenderer() {
+        const tokenId = Math.max(0, Number.parseInt(tokenInput.value, 10) || 0);
+        let code = codeInput.value.replace(
+          /const TOKEN_ID\s*=[^;]+;/,
+          `const TOKEN_ID=${tokenId};`,
+        );
+        if (!code.includes("const TOKEN_ID=")) {
+          code = `const TOKEN_ID=${tokenId};${code}`;
+        }
+        code = code.replace(/<\/script/gi, "<\\/script");
+        const html = `<!doctype html>
+<html><head><style>html,body,canvas{width:100%;height:100%;margin:0;display:block;background:#000}</style></head>
+<body><canvas id="canvas"></canvas><script>${code}<\/script></body></html>`;
+        const blob = new Blob([html], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        preview.onload = () => URL.revokeObjectURL(url);
+        preview.src = url;
+      }
+
+      document.getElementById("run").addEventListener("click", runRenderer);
+    </script>
+  </body>
+</html>

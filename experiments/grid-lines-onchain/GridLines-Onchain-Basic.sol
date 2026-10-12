@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity ^0.8.20;
 
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+
 /// @title Grid Lines Onchain
 /// @notice Generates deterministic equal-spaced grid lines from a token ID.
-/// @dev Deploy this contract directly in Remix. It does not depend on an ERC-721.
-contract GridOnchain {
+contract GridOnchain is ERC721, Ownable {
     uint256 private constant RANDOM_MODULUS = 4_294_967_296;
     uint256 private constant POSITION_SCALE = 1_000_000;
     uint256 private constant CANVAS_SIZE = 1_000;
@@ -17,6 +19,12 @@ contract GridOnchain {
         uint256 position;
         uint256 lineCount;
         int256 speed;
+    }
+
+    constructor() ERC721("Grid Lines", "GRID") Ownable(msg.sender) {}
+
+    function mint(address recipient, uint256 tokenId) external onlyOwner {
+        _safeMint(recipient, tokenId);
     }
 
     function getAreas(uint256 tokenId)
@@ -65,62 +73,69 @@ contract GridOnchain {
         pure
         returns (string memory)
     {
-        Area[] memory areas = getAreas(tokenId);
-        string memory svg = string.concat(
+        uint256 spacing = (CANVAS_SIZE * POSITION_SCALE) / (tokenId + 1);
+        uint256 remaining = CANVAS_SIZE * POSITION_SCALE - spacing;
+
+        return string.concat(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">',
-            '<rect width="1000" height="1000" fill="black"/>'
+            '<rect width="1000" height="1000" fill="black"/>',
+            '<defs><pattern id="grid-lines" width="',
+            toDecimal(spacing, 6),
+            '" height="1000" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="1000" stroke="white" stroke-width="1"/></pattern></defs>',
+            '<rect x="',
+            toDecimal(spacing, 6),
+            '" width="',
+            toDecimal(remaining, 6),
+            '" height="1000" fill="url(#grid-lines)"/></svg>'
         );
+    }
 
-        uint256 left;
-        for (uint256 areaIndex = 0; areaIndex < areas.length; areaIndex++) {
-            Area memory area = areas[areaIndex];
-            uint256 right = (area.position * CANVAS_SIZE) / POSITION_SCALE;
-            string memory strokeWidth = toDecimal(
-                (CANVAS_SIZE * POSITION_SCALE) / (2 * area.lineCount),
-                6
-            );
-
-            for (uint256 lineIndex = 0; lineIndex < area.lineCount; lineIndex++) {
-                uint256 y = (lineIndex * CANVAS_SIZE * POSITION_SCALE) /
-                    area.lineCount;
-                svg = string.concat(
-                    svg,
-                    '<line x1="',
-                    toString(left),
-                    '" y1="',
-                    toDecimal(y, 6),
-                    '" x2="',
-                    toString(right),
-                    '" y2="',
-                    toDecimal(y, 6),
-                    '" stroke="white" stroke-width="',
-                    strokeWidth,
-                    '"/>'
-                );
-            }
-            left = right;
-        }
-
-        return string.concat(svg, '</svg>');
+    /// @notice Returns the generated SVG as a standalone data URI.
+    function svgURI(uint256 tokenId) public pure returns (string memory) {
+        return string.concat(
+            'data:image/svg+xml;utf8,',
+            generateSVG(tokenId)
+        );
     }
 
     /// @notice ERC-721-compatible metadata URI containing the generated SVG.
     function tokenURI(uint256 tokenId)
-        external
+        public
         pure
+        override
         returns (string memory)
     {
         string memory json = string.concat(
             '{"name":"Grid Lines #',
             toString(tokenId),
-            '","description":"Deterministic equal-spaced grid lines derived from the token ID.","image":"data:image/svg+xml;base64,',
-            base64(bytes(generateSVG(tokenId))),
-            '","renderer":"data:application/javascript;base64,',
-            base64(bytes(rendererCode())),
+            '","description":"Deterministic equal-spaced grid lines derived from the token ID.","image":"',
+            jsonEscape(svgURI(tokenId)),
             '"}'
         );
 
         return string.concat('data:application/json;base64,', base64(bytes(json)));
+    }
+
+    function jsonEscape(string memory value)
+        internal
+        pure
+        returns (string memory)
+    {
+        bytes memory input = bytes(value);
+        bytes memory output = new bytes(input.length * 2);
+        uint256 length;
+
+        for (uint256 index = 0; index < input.length; index++) {
+            if (input[index] == '"' || input[index] == '\\') {
+                output[length++] = '\\';
+            }
+            output[length++] = input[index];
+        }
+
+        assembly {
+            mstore(output, length)
+        }
+        return string(output);
     }
 
     /// @notice Returns the exact pseudocode and values derived from a token ID.
@@ -178,17 +193,19 @@ contract GridOnchain {
     }
 
     /// @notice Returns the JavaScript renderer stored by the contract.
-    function rendererCode() public pure returns (string memory) {
+    function rendererCode(uint256 tokenId) public pure returns (string memory) {
         return string.concat(
-            'const TOKEN_ID=Number(new URLSearchParams(location.search).get("tokenId")||0);',
+            'const TOKEN_ID=',
+            toString(tokenId),
+            ';',
             'const RANDOM_MODULUS=2**32,MIN_LINES=1,MAX_LINES=300,MIN_SPEED=4,MAX_SPEED=30;',
-            'let randomState=TOKEN_ID>>>0;',
-            'function nextRandom(){randomState=(Math.imul(1664525,randomState)+1013904223)>>>0;return randomState;}',
-            'function randomInteger(minimum,maximum){const state=nextRandom();return minimum+Math.floor(state*(maximum-minimum+1)/RANDOM_MODULUS)}',
-            'function createAreas(tokenId){const positions=Array.from({length:Math.max(0,tokenId-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((a,b)=>a-b);positions.push(1);return positions.map(position=>{const lineCount=randomInteger(MIN_LINES,MAX_LINES),magnitude=randomInteger(MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
+            'const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0);let previousTime=0;',
+            'function createRandomGenerator(tokenId){let state=tokenId>>>0;return()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state}}',
+            'function randomInteger(nextRandom,minimum,maximum){const state=nextRandom();return minimum+Math.floor(state*(maximum-minimum+1)/RANDOM_MODULUS)}',
+            'function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId,positions=Array.from({length:Math.max(0,areaCount-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);return positions.map(position=>{const lineCount=randomInteger(nextRandom,MIN_LINES,MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
+            'function generatePseudocode(tokenId=TOKEN_ID){const areas=createAreas(tokenId),derivedValues=areas.map((area,index)=>`  AREA ${index+1}: position = ${area.position}, lineCount = ${area.lineCount}, speed = ${area.speed}`);return[`TOKEN_ID = ${tokenId} (INPUT TOKEN ID)`,"", "CONSTANT RANDOM_MODULUS = 2^32",`CONSTANT MIN_LINES = ${MIN_LINES}`,`CONSTANT MAX_LINES = ${MAX_LINES}`,`CONSTANT MIN_SPEED = ${MIN_SPEED}`,`CONSTANT MAX_SPEED = ${MAX_SPEED}`,"","FUNCTION NEXT_RANDOM()","  state = (1,664,525 * state + 1,013,904,223) MODULO 2^32","  RETURN state","","FUNCTION RANDOM_INTEGER(minimum, maximum)","  state = NEXT_RANDOM()","  RETURN minimum + FLOOR(state * (maximum - minimum + 1) / RANDOM_MODULUS)","","AREA_COUNT = TOKEN_ID","STATE = TOKEN_ID MODULO RANDOM_MODULUS","GENERATE AREA_COUNT - 1 positions with NEXT_RANDOM()","CONVERT positions to the range 0 through 1 and sort them","APPEND position 1 as the right edge","FOR each position","  lineCount = RANDOM_INTEGER(MIN_LINES, MAX_LINES)","  magnitude = RANDOM_INTEGER(MIN_SPEED, MAX_SPEED)","  speed = positive or negative magnitude based on NEXT_RANDOM()","  line positions are index / lineCount (equal intervals)","END FOR","","TOKEN-ID DERIVED VALUES",...derivedValues].join("\\n")}',
+            'window.generatePseudocode=generatePseudocode;console.log(generatePseudocode());',
             'function createLinePositions(lineCount){return Array.from({length:lineCount},(_,index)=>index/lineCount)}',
-            'const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0);',
-            'let previousTime=0;',
             'const canvas=document.getElementById("canvas"),context=canvas.getContext("2d");',
             'function resizeCanvas(){const pixelRatio=window.devicePixelRatio||1,width=window.innerWidth,height=window.innerHeight;canvas.width=width*pixelRatio;canvas.height=height*pixelRatio;context.setTransform(pixelRatio,0,0,pixelRatio,0,0);drawLines(width,height)}',
             'function drawLines(width,height){context.fillStyle="#000";context.fillRect(0,0,width,height);context.strokeStyle="#fff";let left=0;for(const[index,area]of AREAS.entries()){const right=Math.max(left,Math.min(area.position,1)*width);drawArea(left,right,height,AREA_OFFSETS[index],LINE_POSITIONS[index]);left=right}}',
