@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Grid Lines — Mint</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>
       :root { color-scheme: dark; }
 
@@ -13,18 +16,30 @@
         width: 100%;
         margin: 0;
         padding: 24px 3vw;
-        background: #000;
+        background: #bbb;
         color: #fff;
-        font: 16px/1.4 system-ui, sans-serif;
+        font: 16px/1.4 "IBM Plex Mono", monospace;
       }
 
-      h1 { font-weight: 400; }
+      h1, h2, label {
+        color: #000;
+        background: transparent;
+      }
+
+      h1, h2 { display: inline-block; padding: 0 6px; }
+      label { padding: 0 6px; }
 
       .header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
 
       form {
@@ -41,10 +56,10 @@
         min-width: 0;
         width: 100%;
         padding: 10px;
-        border: 1px solid #666;
-        border-radius: 3px;
-        background: #111;
-        color: #fff;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        color: #000;
         font: inherit;
       }
 
@@ -52,19 +67,22 @@
         min-width: 0;
         width: auto;
         padding: 10px;
-        border: 1px solid #666;
-        border-radius: 3px;
-        background: #111;
-        color: #fff;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        color: #000;
         font: inherit;
       }
 
       button { cursor: pointer; }
-      form button { white-space: nowrap; }
-      button:hover { background: #222; }
+      form button {
+        align-self: end;
+        white-space: nowrap;
+      }
+      button:hover { background: #ccc; }
       button:disabled { cursor: wait; opacity: 0.5; }
 
-      #wallet { word-break: break-all; color: #aaa; }
+      #wallet { word-break: break-all; color: #666; }
       #status { min-height: 1.5em; white-space: pre-wrap; }
       a { color: #fff; }
 
@@ -78,7 +96,7 @@
       #renderer {
         width: 100%;
         height: min(70vh, 720px);
-        border: 1px solid #444;
+        border: 0;
         background: #000;
       }
 
@@ -94,10 +112,10 @@
         overflow: auto;
         margin: 0;
         padding: 12px;
-        border: 1px solid #444;
-        background: #111;
+        border: 0;
+        background: #000;
         color: #fff;
-        font: 12px/1.4 monospace;
+        font: 12px/1.4 "IBM Plex Mono", monospace;
         white-space: pre-wrap;
       }
 
@@ -106,12 +124,16 @@
       }
 
       .preview {
-        border: 1px solid #444;
-        background: #111;
+        border: 0;
+        background: #000;
         cursor: pointer;
+        transition: box-shadow 120ms ease;
       }
 
-      .preview:hover { border-color: #fff; }
+      .preview:hover {
+        background: #111;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+      }
 
       .preview img {
         display: block;
@@ -123,25 +145,27 @@
       .preview p {
         margin: 0;
         padding: 6px;
-        color: #aaa;
-        font: 12px monospace;
+        background: #fff;
+        color: #000;
+        font: 12px "IBM Plex Mono", monospace;
       }
     </style>
   </head>
   <body>
     <div class="header">
-      <h1>Onchain Grid Lines</h1>
-      <button id="connect" type="button">Connect wallet</button>
+      <h1>OC-GL</h1>
+      <div class="header-actions">
+        <button id="fullscreen" type="button">[  ]</button>
+        <button id="connect" type="button">Connect wallet</button>
+      </div>
     </div>
     <p id="wallet">Not connected</p>
 
     <section>
-      <h2>Animated renderer / click to start audio</h2>
       <div class="renderer-layout">
         <iframe id="renderer" title="Animated Grid Lines renderer" allow="autoplay"></iframe>
         <pre id="pseudocode">Select a token to view its pseudocode.</pre>
       </div>
-      <h2>Existing tokens</h2>
       <div id="previews"></div>
     </section>
 
@@ -314,6 +338,9 @@
 
       connectButton.addEventListener("click", connectWallet);
       mintForm.addEventListener("submit", mint);
+      document.getElementById("fullscreen").addEventListener("click", () => {
+        if (rendererFrame.requestFullscreen) rendererFrame.requestFullscreen();
+      });
       loadPreviews();
     </script>
   </body>
