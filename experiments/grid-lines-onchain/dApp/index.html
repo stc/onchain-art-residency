@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grid Lines — Mint</title>
+    <style>
+      :root { color-scheme: dark; }
+
+      * { box-sizing: border-box; }
+
+      body {
+        width: 100%;
+        margin: 0;
+        padding: 24px 3vw;
+        background: #000;
+        color: #fff;
+        font: 16px/1.4 system-ui, sans-serif;
+      }
+
+      h1 { font-weight: 400; }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(72px, 100px) max-content;
+        align-items: end;
+        gap: 8px;
+        margin-top: 32px;
+      }
+
+      label { display: grid; min-width: 0; gap: 6px; }
+
+      input {
+        min-width: 0;
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #666;
+        border-radius: 3px;
+        background: #111;
+        color: #fff;
+        font: inherit;
+      }
+
+      button {
+        min-width: 0;
+        width: auto;
+        padding: 10px;
+        border: 1px solid #666;
+        border-radius: 3px;
+        background: #111;
+        color: #fff;
+        font: inherit;
+      }
+
+      button { cursor: pointer; }
+      form button { white-space: nowrap; }
+      button:hover { background: #222; }
+      button:disabled { cursor: wait; opacity: 0.5; }
+
+      #wallet { word-break: break-all; color: #aaa; }
+      #status { min-height: 1.5em; white-space: pre-wrap; }
+      a { color: #fff; }
+
+      #previews {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 12px;
+        margin-top: 32px;
+      }
+
+      #renderer {
+        width: 100%;
+        height: min(70vh, 720px);
+        border: 1px solid #444;
+        background: #000;
+      }
+
+      .renderer-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      #pseudocode {
+        height: min(70vh, 720px);
+        overflow: auto;
+        margin: 0;
+        padding: 12px;
+        border: 1px solid #444;
+        background: #111;
+        color: #fff;
+        font: 12px/1.4 monospace;
+        white-space: pre-wrap;
+      }
+
+      @media (max-width: 760px) {
+        .renderer-layout { grid-template-columns: 1fr; }
+      }
+
+      .preview {
+        border: 1px solid #444;
+        background: #111;
+        cursor: pointer;
+      }
+
+      .preview:hover { border-color: #fff; }
+
+      .preview img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        background: #000;
+      }
+
+      .preview p {
+        margin: 0;
+        padding: 6px;
+        color: #aaa;
+        font: 12px monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>Onchain Grid Lines</h1>
+      <button id="connect" type="button">Connect wallet</button>
+    </div>
+    <p id="wallet">Not connected</p>
+
+    <section>
+      <h2>Animated renderer / click to start audio</h2>
+      <div class="renderer-layout">
+        <iframe id="renderer" title="Animated Grid Lines renderer" allow="autoplay"></iframe>
+        <pre id="pseudocode">Select a token to view its pseudocode.</pre>
+      </div>
+      <h2>Existing tokens</h2>
+      <div id="previews"></div>
+    </section>
+
+    <p id="status"></p>
+    <form id="mint-form">
+      <label>
+        Recipient
+        <input id="recipient" type="text" placeholder="0x..." required />
+      </label>
+      <label>
+        Token ID
+        <input id="token-id" type="number" value="1" readonly />
+      </label>
+      <button id="mint" type="submit" disabled>Mint</button>
+    </form>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    <script>
+      const CONTRACT_ADDRESS = "0x7cc553d7efa76455299e3614b249d61393273e3e";
+      const SEPOLIA_CHAIN_ID = 11155111n;
+      const READ_RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
+      const DEPLOYMENT_BLOCK = 11898516;
+      const ABI = [
+        "function mint(address recipient, uint256 tokenId)",
+        "function owner() view returns (address)",
+        "function tokenURI(uint256 tokenId) view returns (string)",
+        "function svgURI(uint256 tokenId) view returns (string)",
+        "function generateSVG(uint256 tokenId) view returns (string)",
+        "function rendererCode(uint256 tokenId) view returns (string)",
+        "function generatePseudocode(uint256 tokenId) view returns (string)",
+        "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)",
+      ];
+
+      let provider;
+      const readProvider = new ethers.JsonRpcProvider(READ_RPC_URL);
+      const readContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, readProvider);
+      let signer;
+      let contract;
+      let nextTokenId = 1n;
+
+      const connectButton = document.getElementById("connect");
+      const mintButton = document.getElementById("mint");
+      const mintForm = document.getElementById("mint-form");
+      const recipientInput = document.getElementById("recipient");
+      const walletLabel = document.getElementById("wallet");
+      const statusLabel = document.getElementById("status");
+      const previews = document.getElementById("previews");
+      const rendererFrame = document.getElementById("renderer");
+      const pseudocode = document.getElementById("pseudocode");
+
+      function setStatus(message) {
+        statusLabel.textContent = message;
+      }
+
+      async function loadRenderer(tokenId) {
+        const [rendererCode, tokenPseudocode] = await Promise.all([
+          readContract.rendererCode(tokenId),
+          readContract.generatePseudocode(tokenId),
+        ]);
+        const code = rendererCode
+          .replace(/<\/script/gi, "<\\/script");
+        rendererFrame.srcdoc = `<!doctype html>
+<html><head><style>html,body,canvas{width:100%;height:100%;margin:0;display:block;background:#000}</style></head>
+<body><canvas id="canvas"></canvas><script>${code}<\/script></body></html>`;
+        pseudocode.textContent = tokenPseudocode;
+      }
+
+      async function loadPreviews() {
+        previews.textContent = "Loading…";
+
+        try {
+          const logs = await readContract.queryFilter(
+            readContract.filters.Transfer(ethers.ZeroAddress),
+            DEPLOYMENT_BLOCK,
+            "latest",
+          );
+          const tokenIds = [...new Set(logs.map((log) => log.args.tokenId.toString()))]
+            .sort((a, b) => BigInt(a) < BigInt(b) ? -1 : 1);
+
+          nextTokenId = tokenIds.length === 0
+            ? 1n
+            : BigInt(tokenIds[tokenIds.length - 1]) + 1n;
+          document.getElementById("token-id").value = nextTokenId.toString();
+
+          previews.replaceChildren();
+          if (tokenIds.length === 0) {
+            previews.textContent = "No minted tokens yet.";
+            rendererFrame.removeAttribute("srcdoc");
+            return;
+          }
+
+          await loadRenderer(tokenIds[0]);
+
+          for (const tokenId of tokenIds) {
+            const image = document.createElement("img");
+            image.alt = `Grid Lines token ${tokenId}`;
+            const svg = await readContract.generateSVG(tokenId);
+            const imageUrl = URL.createObjectURL(
+              new Blob([svg], { type: "image/svg+xml" }),
+            );
+            image.onload = () => URL.revokeObjectURL(imageUrl);
+            image.src = imageUrl;
+
+            const card = document.createElement("article");
+            card.className = "preview";
+            card.tabIndex = 0;
+            card.setAttribute("role", "button");
+            card.addEventListener("click", () => loadRenderer(tokenId));
+            card.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") loadRenderer(tokenId);
+            });
+            const label = document.createElement("p");
+            label.textContent = `Token #${tokenId}`;
+            card.append(image, label);
+            previews.append(card);
+          }
+        } catch (error) {
+          previews.textContent = `Could not load previews: ${error.shortMessage || error.message}`;
+        }
+      }
+
+      async function connectWallet() {
+        if (!window.ethereum) {
+          setStatus("Install MetaMask or another injected wallet.");
+          return;
+        }
+
+        provider = new ethers.BrowserProvider(window.ethereum);
+        const network = await provider.getNetwork();
+        if (network.chainId !== SEPOLIA_CHAIN_ID) {
+          setStatus("Please switch your wallet to Sepolia.");
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: "0xaa36a7" }],
+          });
+        }
+
+        signer = await provider.getSigner();
+        const address = await signer.getAddress();
+        contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+        recipientInput.value = address;
+        walletLabel.textContent = `Connected: ${address}`;
+        mintButton.disabled = false;
+        connectButton.textContent = "Wallet connected";
+      }
+
+      async function mint(event) {
+        event.preventDefault();
+        if (!contract) return;
+
+        const recipient = recipientInput.value.trim();
+        const tokenId = document.getElementById("token-id").value;
+
+        try {
+          if (!ethers.isAddress(recipient)) throw new Error("Invalid recipient address.");
+          mintButton.disabled = true;
+          setStatus("Waiting for wallet confirmation…");
+          const transaction = await contract.mint(recipient, tokenId);
+          setStatus(`Transaction submitted:\n${transaction.hash}\n\nWaiting for confirmation…`);
+          await transaction.wait();
+          setStatus(`Minted token ${tokenId}.\nhttps://sepolia.etherscan.io/tx/${transaction.hash}`);
+          await loadPreviews();
+          await loadRenderer(tokenId);
+        } catch (error) {
+          setStatus(error.shortMessage || error.reason || error.message);
+        } finally {
+          mintButton.disabled = false;
+        }
+      }
+
+      connectButton.addEventListener("click", connectWallet);
+      mintForm.addEventListener("submit", mint);
+      loadPreviews();
+    </script>
+  </body>
+</html>

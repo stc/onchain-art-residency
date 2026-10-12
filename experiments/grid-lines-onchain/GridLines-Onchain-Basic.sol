@@ -108,34 +108,12 @@ contract GridOnchain is ERC721, Ownable {
         string memory json = string.concat(
             '{"name":"Grid Lines #',
             toString(tokenId),
-            '","description":"Deterministic equal-spaced grid lines derived from the token ID.","image":"',
-            jsonEscape(svgURI(tokenId)),
+            '","description":"Deterministic equal-spaced grid lines derived from the token ID.","image":"data:image/svg+xml;base64,',
+            base64(bytes(generateSVG(tokenId))),
             '"}'
         );
 
         return string.concat('data:application/json;base64,', base64(bytes(json)));
-    }
-
-    function jsonEscape(string memory value)
-        internal
-        pure
-        returns (string memory)
-    {
-        bytes memory input = bytes(value);
-        bytes memory output = new bytes(input.length * 2);
-        uint256 length;
-
-        for (uint256 index = 0; index < input.length; index++) {
-            if (input[index] == '"' || input[index] == '\\') {
-                output[length++] = '\\';
-            }
-            output[length++] = input[index];
-        }
-
-        assembly {
-            mstore(output, length)
-        }
-        return string(output);
     }
 
     /// @notice Returns the exact pseudocode and values derived from a token ID.
@@ -170,7 +148,12 @@ contract GridOnchain is ERC721, Ownable {
             '  magnitude = RANDOM_INTEGER(MIN_SPEED, MAX_SPEED)\n',
             '  speed = positive or negative magnitude based on NEXT_RANDOM()\n',
             '  line positions are index / lineCount (equal intervals)\n',
+            '  play a short high-pitched sine tone whenever a new line enters the scene\n',
             'END FOR\n\n',
+            'FUNCTION PLAY_TONE(areaIndex)\n',
+            '  oscillator = short sine wave at a high frequency\n',
+            '  PLAY oscillator for a brief duration\n',
+            'END FUNCTION\n\n',
             'TOKEN-ID DERIVED VALUES\n'
         );
 
@@ -199,18 +182,19 @@ contract GridOnchain is ERC721, Ownable {
             toString(tokenId),
             ';',
             'const RANDOM_MODULUS=2**32,MIN_LINES=1,MAX_LINES=300,MIN_SPEED=4,MAX_SPEED=30;',
-            'const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0);let previousTime=0;',
+            'const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0),AREA_TRAVEL=AREAS.map(()=>0);let previousTime=0,audioContext;',
             'function createRandomGenerator(tokenId){let state=tokenId>>>0;return()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state}}',
             'function randomInteger(nextRandom,minimum,maximum){const state=nextRandom();return minimum+Math.floor(state*(maximum-minimum+1)/RANDOM_MODULUS)}',
             'function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId,positions=Array.from({length:Math.max(0,areaCount-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);return positions.map(position=>{const lineCount=randomInteger(nextRandom,MIN_LINES,MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
-            'function generatePseudocode(tokenId=TOKEN_ID){const areas=createAreas(tokenId),derivedValues=areas.map((area,index)=>`  AREA ${index+1}: position = ${area.position}, lineCount = ${area.lineCount}, speed = ${area.speed}`);return[`TOKEN_ID = ${tokenId} (INPUT TOKEN ID)`,"", "CONSTANT RANDOM_MODULUS = 2^32",`CONSTANT MIN_LINES = ${MIN_LINES}`,`CONSTANT MAX_LINES = ${MAX_LINES}`,`CONSTANT MIN_SPEED = ${MIN_SPEED}`,`CONSTANT MAX_SPEED = ${MAX_SPEED}`,"","FUNCTION NEXT_RANDOM()","  state = (1,664,525 * state + 1,013,904,223) MODULO 2^32","  RETURN state","","FUNCTION RANDOM_INTEGER(minimum, maximum)","  state = NEXT_RANDOM()","  RETURN minimum + FLOOR(state * (maximum - minimum + 1) / RANDOM_MODULUS)","","AREA_COUNT = TOKEN_ID","STATE = TOKEN_ID MODULO RANDOM_MODULUS","GENERATE AREA_COUNT - 1 positions with NEXT_RANDOM()","CONVERT positions to the range 0 through 1 and sort them","APPEND position 1 as the right edge","FOR each position","  lineCount = RANDOM_INTEGER(MIN_LINES, MAX_LINES)","  magnitude = RANDOM_INTEGER(MIN_SPEED, MAX_SPEED)","  speed = positive or negative magnitude based on NEXT_RANDOM()","  line positions are index / lineCount (equal intervals)","END FOR","","TOKEN-ID DERIVED VALUES",...derivedValues].join("\\n")}',
-            'window.generatePseudocode=generatePseudocode;console.log(generatePseudocode());',
             'function createLinePositions(lineCount){return Array.from({length:lineCount},(_,index)=>index/lineCount)}',
+            'function enableAudio(){audioContext||=new AudioContext();audioContext.resume()}',
+            'function playTone(areaIndex){if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type="sine";oscillator.frequency.value=2880+(areaIndex%8)*1100;gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.001,now+.025);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.025)}',
+            'window.enableAudio=enableAudio;window.addEventListener("pointerdown",enableAudio,{once:true});',
             'const canvas=document.getElementById("canvas"),context=canvas.getContext("2d");',
             'function resizeCanvas(){const pixelRatio=window.devicePixelRatio||1,width=window.innerWidth,height=window.innerHeight;canvas.width=width*pixelRatio;canvas.height=height*pixelRatio;context.setTransform(pixelRatio,0,0,pixelRatio,0,0);drawLines(width,height)}',
             'function drawLines(width,height){context.fillStyle="#000";context.fillRect(0,0,width,height);context.strokeStyle="#fff";let left=0;for(const[index,area]of AREAS.entries()){const right=Math.max(left,Math.min(area.position,1)*width);drawArea(left,right,height,AREA_OFFSETS[index],LINE_POSITIONS[index]);left=right}}',
             'function drawArea(left,right,height,offset,positions){if(right<=left||positions.length===0)return;positions.forEach((position,index)=>{const nextPosition=positions[(index+1)%positions.length],interval=(index===positions.length-1?1-position+nextPosition:nextPosition-position)*height,y=((position*height+offset)%height+height)%height;context.lineWidth=interval/2;context.beginPath();context.moveTo(left,y);context.lineTo(right,y);context.stroke()})}',
-            'function animate(time){const elapsed=previousTime===0?0:(time-previousTime)/1000;previousTime=time;AREA_OFFSETS.forEach((_,index)=>{AREA_OFFSETS[index]=(AREA_OFFSETS[index]+AREAS[index].speed*elapsed)%window.innerHeight});drawLines(window.innerWidth,window.innerHeight);window.requestAnimationFrame(animate)}',
+            'function animate(time){const elapsed=previousTime===0?0:(time-previousTime)/1000;previousTime=time;AREA_OFFSETS.forEach((_,index)=>{const area=AREAS[index],spacing=window.innerHeight/area.lineCount,previousLine=Math.floor(Math.abs(AREA_TRAVEL[index])/spacing);AREA_TRAVEL[index]+=area.speed*elapsed;const currentLine=Math.floor(Math.abs(AREA_TRAVEL[index])/spacing);for(let line=previousLine;line<currentLine;line++)playTone(index);AREA_OFFSETS[index]=AREA_TRAVEL[index]%window.innerHeight});drawLines(window.innerWidth,window.innerHeight);window.requestAnimationFrame(animate)}',
             'window.addEventListener("resize",resizeCanvas);resizeCanvas();window.requestAnimationFrame(animate);'
         );
     }

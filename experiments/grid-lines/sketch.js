@@ -1,4 +1,4 @@
-const TOKEN_ID = 5;
+const TOKEN_ID = 32;
 
 const RANDOM_MODULUS = 2 ** 32;
 const MIN_LINES = 1;
@@ -9,7 +9,9 @@ const MAX_SPEED = 30;
 const AREAS = createAreas(TOKEN_ID);
 const LINE_POSITIONS = AREAS.map((area) => createLinePositions(area.lineCount));
 const AREA_OFFSETS = AREAS.map(() => 0);
+const AREA_TRAVEL = AREAS.map(() => 0);
 let previousTime = 0;
+let audioContext;
 
 function createRandomGenerator(tokenId) {
   let state = tokenId >>> 0;
@@ -79,7 +81,13 @@ function generatePseudocode(tokenId = TOKEN_ID) {
     '  magnitude = RANDOM_INTEGER(MIN_SPEED, MAX_SPEED)',
     '  speed = positive or negative magnitude based on NEXT_RANDOM()',
     '  line positions are index / lineCount (equal intervals)',
+    '  play a short high-pitched sine tone whenever a new line enters the scene',
     'END FOR',
+    '',
+    'FUNCTION PLAY_TONE(areaIndex)',
+    '  oscillator = short sine wave at a high frequency',
+    '  PLAY oscillator for a brief duration',
+    'END FUNCTION',
     '',
     'TOKEN-ID DERIVED VALUES',
     ...derivedValues,
@@ -92,6 +100,30 @@ console.log(generatePseudocode());
 function createLinePositions(lineCount) {
   return Array.from({ length: lineCount }, (_, index) => index / lineCount);
 }
+
+function enableAudio() {
+  audioContext ||= new AudioContext();
+  audioContext.resume();
+}
+
+function playTone(areaIndex) {
+  if (!audioContext || audioContext.state !== 'running') return;
+
+  const now = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.value = 2880 + (areaIndex % 8) * 1100;
+  gain.gain.setValueAtTime(0.04, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.025);
+}
+
+window.enableAudio = enableAudio;
+window.addEventListener('pointerdown', enableAudio, { once: true });
 
 const canvas = document.getElementById('canvas');
 const context = canvas.getContext('2d');
@@ -153,8 +185,17 @@ function animate(time) {
   previousTime = time;
 
   AREA_OFFSETS.forEach((_, index) => {
-    AREA_OFFSETS[index] =
-      (AREA_OFFSETS[index] + AREAS[index].speed * elapsed) % window.innerHeight;
+    const area = AREAS[index];
+    const spacing = window.innerHeight / area.lineCount;
+    const previousLine = Math.floor(Math.abs(AREA_TRAVEL[index]) / spacing);
+    AREA_TRAVEL[index] += area.speed * elapsed;
+    const currentLine = Math.floor(Math.abs(AREA_TRAVEL[index]) / spacing);
+
+    for (let line = previousLine; line < currentLine; line += 1) {
+      playTone(index);
+    }
+
+    AREA_OFFSETS[index] = AREA_TRAVEL[index] % window.innerHeight;
   });
 
   drawLines(window.innerWidth, window.innerHeight);
