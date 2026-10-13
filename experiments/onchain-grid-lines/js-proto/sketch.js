@@ -1,6 +1,7 @@
 const TOKEN_ID = 5;
 
 const RANDOM_MODULUS = 2 ** 32;
+const AREA_COUNT_MODULUS = 14;
 const MIN_LINES = 1;
 const MAX_LINES = 300;
 const MIN_SPEED = 4;
@@ -29,7 +30,7 @@ function randomInteger(nextRandom, minimum, maximum) {
 
 function createAreas(tokenId) {
   const nextRandom = createRandomGenerator(tokenId);
-  const areaCount = tokenId;
+  const areaCount = (tokenId % AREA_COUNT_MODULUS) + 2;
   const positions = Array.from(
     { length: Math.max(0, areaCount - 1) },
     () => nextRandom(),
@@ -71,7 +72,7 @@ function generatePseudocode(tokenId = TOKEN_ID) {
     '  state = NEXT_RANDOM()',
     '  RETURN minimum + FLOOR(state * (maximum - minimum + 1) / RANDOM_MODULUS)',
     '',
-    'AREA_COUNT = TOKEN_ID',
+    'AREA_COUNT = (TOKEN_ID MODULO 14) + 2',
     'STATE = TOKEN_ID MODULO RANDOM_MODULUS',
     'GENERATE AREA_COUNT - 1 positions with NEXT_RANDOM()',
     'CONVERT positions to the range 0 through 1 and sort them',

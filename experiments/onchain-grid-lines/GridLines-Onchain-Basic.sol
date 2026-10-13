@@ -32,20 +32,20 @@ contract GridOnchain is ERC721, Ownable {
         pure
         returns (Area[] memory areas)
     {
-        areas = new Area[](tokenId);
-        if (tokenId == 0) return areas;
+        uint256 areaCount = (tokenId % 14) + 2;
+        areas = new Area[](areaCount);
 
         uint256 state = tokenId % RANDOM_MODULUS;
-        uint256[] memory positions = new uint256[](tokenId);
+        uint256[] memory positions = new uint256[](areaCount);
 
-        for (uint256 index = 0; index + 1 < tokenId; index++) {
+        for (uint256 index = 0; index + 1 < areaCount; index++) {
             state = nextRandom(state);
             positions[index] = state;
         }
-        positions[tokenId - 1] = RANDOM_MODULUS;
+        positions[areaCount - 1] = RANDOM_MODULUS;
         sort(positions);
 
-        for (uint256 index = 0; index < tokenId; index++) {
+        for (uint256 index = 0; index < areaCount; index++) {
             state = nextRandom(state);
             uint256 lineCount = randomInteger(state, MIN_LINES, MAX_LINES);
 
@@ -175,7 +175,7 @@ contract GridOnchain is ERC721, Ownable {
             'FUNCTION RANDOM_INTEGER(minimum, maximum)\n',
             '  state = NEXT_RANDOM()\n',
             '  RETURN minimum + FLOOR(state * (maximum - minimum + 1) / RANDOM_MODULUS)\n\n',
-            'AREA_COUNT = TOKEN_ID\n',
+            'AREA_COUNT = (TOKEN_ID MODULO 14) + 2\n',
             'STATE = TOKEN_ID MODULO RANDOM_MODULUS\n',
             'GENERATE AREA_COUNT - 1 positions with NEXT_RANDOM()\n',
             'CONVERT positions to the range 0 through 1 and sort them\n',
@@ -222,7 +222,7 @@ contract GridOnchain is ERC721, Ownable {
             'const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0),AREA_TRAVEL=AREAS.map(()=>0);let previousTime=0,audioContext;',
             'function createRandomGenerator(tokenId){let state=tokenId>>>0;return()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state}}',
             'function randomInteger(nextRandom,minimum,maximum){const state=nextRandom();return minimum+Math.floor(state*(maximum-minimum+1)/RANDOM_MODULUS)}',
-            'function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId,positions=Array.from({length:Math.max(0,areaCount-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);return positions.map(position=>{const lineCount=randomInteger(nextRandom,MIN_LINES,MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
+            'function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId%14+2,positions=Array.from({length:Math.max(0,areaCount-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);return positions.map(position=>{const lineCount=randomInteger(nextRandom,MIN_LINES,MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
             'function createLinePositions(lineCount){return Array.from({length:lineCount},(_,index)=>index/lineCount)}',
             'function enableAudio(){audioContext||=new AudioContext();audioContext.resume()}',
             'function playTone(areaIndex){if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type="sine";oscillator.frequency.value=2880+(areaIndex%8)*1100;gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.001,now+.025);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.025)}',
