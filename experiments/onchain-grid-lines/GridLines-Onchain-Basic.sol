@@ -10,8 +10,8 @@ contract GridOnchain is ERC721, Ownable {
     uint256 private constant RANDOM_MODULUS = 4_294_967_296;
     uint256 private constant POSITION_SCALE = 1_000_000;
     uint256 private constant CANVAS_SIZE = 1_000;
-    uint256 private constant MIN_LINES = 1;
-    uint256 private constant MAX_LINES = 300;
+    uint256 private constant MIN_LINES = 10;
+    uint256 private constant MAX_LINES = 600;
     uint256 private constant MIN_SPEED = 4;
     uint256 private constant MAX_SPEED = 30;
 
@@ -45,9 +45,20 @@ contract GridOnchain is ERC721, Ownable {
         positions[areaCount - 1] = RANDOM_MODULUS;
         sort(positions);
 
+        state = nextRandom(state);
+        uint256 denseAreaCount = state >= RANDOM_MODULUS / 2 ? 2 : 1;
+        state = nextRandom(state);
+        uint256 denseAreaIndex = state % areaCount;
+        state = nextRandom(state);
+        uint256 secondDenseAreaIndex =
+            (denseAreaIndex + 1 + (state % (areaCount - 1))) % areaCount;
         for (uint256 index = 0; index < areaCount; index++) {
             state = nextRandom(state);
-            uint256 lineCount = randomInteger(state, MIN_LINES, MAX_LINES);
+            bool isDense = index == denseAreaIndex ||
+                (denseAreaCount == 2 && index == secondDenseAreaIndex);
+            uint256 lineCount = isDense
+                ? randomInteger(state, 1, 4)
+                : randomInteger(state, MIN_LINES, MAX_LINES);
 
             state = nextRandom(state);
             uint256 magnitude = randomInteger(state, MIN_SPEED, MAX_SPEED);
@@ -104,7 +115,7 @@ contract GridOnchain is ERC721, Ownable {
             }
         }
 
-        // Matching neighbouring areas get a 4px separator; contrasting areas
+        // Matching neighbouring areas get an 8px separator; contrasting areas
         // have no separator.
         for (uint256 index = 1; index < digitCount; index++) {
             uint256 lowerBit = (tokenId >> (index - 1)) & 1;
@@ -120,7 +131,7 @@ contract GridOnchain is ERC721, Ownable {
                 toDecimal(y, 6),
                 '" stroke="',
                 lowerBit == 1 ? 'black' : 'white',
-                '" stroke-width="4"/>'
+                '" stroke-width="8"/>'
             );
         }
 
@@ -180,8 +191,14 @@ contract GridOnchain is ERC721, Ownable {
             'CREATE AREAS\n',
             '  Divide the canvas into AREA_COUNT vertical areas using NEXT_RANDOM()\n',
             '  Sort the positions from left to right\n',
+            '  DENSE_AREA_COUNT = 2 if NEXT_RANDOM() is at least 2^31, otherwise 1\n',
+            '  Select one or two distinct areas using NEXT_RANDOM() as dense areas\n',
             '  FOR each area\n',
-            '    lineCount = RANDOM_INTEGER(1, 300)\n',
+            '    IF this is a dense area\n',
+            '      lineCount = RANDOM_INTEGER(1, 4)\n',
+            '    ELSE\n',
+            '      lineCount = RANDOM_INTEGER(10, 600)\n',
+            '    END IF\n',
             '    speedMagnitude = RANDOM_INTEGER(4, 30)\n',
             '    Choose direction using NEXT_RANDOM()\n',
             '  END FOR\n\n',
@@ -221,11 +238,11 @@ contract GridOnchain is ERC721, Ownable {
             'const TOKEN_ID=',
             toString(tokenId),
             ';',
-            'const RANDOM_MODULUS=2**32,MIN_LINES=1,MAX_LINES=300,MIN_SPEED=4,MAX_SPEED=30;',
+            'const RANDOM_MODULUS=2**32,MIN_LINES=10,MAX_LINES=600,MIN_SPEED=4,MAX_SPEED=30;',
             'const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0),AREA_TRAVEL=AREAS.map(()=>0);let previousTime=0,audioContext;',
             'function createRandomGenerator(tokenId){let state=tokenId>>>0;return()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state}}',
             'function randomInteger(nextRandom,minimum,maximum){const state=nextRandom();return minimum+Math.floor(state*(maximum-minimum+1)/RANDOM_MODULUS)}',
-            'function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId%14+2,positions=Array.from({length:Math.max(0,areaCount-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);return positions.map(position=>{const lineCount=randomInteger(nextRandom,MIN_LINES,MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
+            'function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId%14+2,positions=Array.from({length:Math.max(0,areaCount-1)},()=>nextRandom()).map(position=>position/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);const denseAreaCount=nextRandom()<RANDOM_MODULUS/2?1:2,denseAreaIndex=nextRandom()%areaCount,secondDenseAreaIndex=(denseAreaIndex+1+nextRandom()%(areaCount-1))%areaCount;return positions.map((position,index)=>{const isDense=index===denseAreaIndex||(denseAreaCount===2&&index===secondDenseAreaIndex),lineCount=randomInteger(nextRandom,isDense?1:MIN_LINES,isDense?4:MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude;return{position,lineCount,speed}})}',
             'function createLinePositions(lineCount){return Array.from({length:lineCount},(_,index)=>index/lineCount)}',
             'function enableAudio(){audioContext||=new AudioContext();audioContext.resume()}',
             'function playTone(areaIndex){if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type="sine";oscillator.frequency.value=2880+(areaIndex%8)*1100;gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.001,now+.025);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.025)}',

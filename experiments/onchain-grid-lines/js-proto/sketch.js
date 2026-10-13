@@ -1,9 +1,9 @@
-const TOKEN_ID = 5;
+const TOKEN_ID = 16;
 
 const RANDOM_MODULUS = 2 ** 32;
 const AREA_COUNT_MODULUS = 14;
-const MIN_LINES = 1;
-const MAX_LINES = 300;
+const MIN_LINES = 10;
+const MAX_LINES = 600;
 const MIN_SPEED = 4;
 const MAX_SPEED = 30;
 
@@ -38,9 +38,20 @@ function createAreas(tokenId) {
     .map((position) => position / RANDOM_MODULUS)
     .sort((first, second) => first - second);
   positions.push(1);
+  const denseAreaCount = nextRandom() < RANDOM_MODULUS / 2 ? 1 : 2;
+  const denseAreaIndex = nextRandom() % areaCount;
+  const secondDenseAreaIndex =
+    (denseAreaIndex + 1 + (nextRandom() % (areaCount - 1))) % areaCount;
 
-  return positions.map((position) => {
-    const lineCount = randomInteger(nextRandom, MIN_LINES, MAX_LINES);
+  return positions.map((position, index) => {
+    const isDense =
+      index === denseAreaIndex ||
+      (denseAreaCount === 2 && index === secondDenseAreaIndex);
+    const lineCount = randomInteger(
+      nextRandom,
+      isDense ? 1 : MIN_LINES,
+      isDense ? 4 : MAX_LINES,
+    );
     const magnitude = randomInteger(nextRandom, MIN_SPEED, MAX_SPEED);
     const speed = nextRandom() < RANDOM_MODULUS / 2 ? -magnitude : magnitude;
 
@@ -76,8 +87,14 @@ function generatePseudocode(tokenId = TOKEN_ID) {
     'CREATE AREAS',
     '  Divide the canvas into AREA_COUNT vertical areas using NEXT_RANDOM()',
     '  Sort the positions from left to right',
+    '  DENSE_AREA_COUNT = 2 if NEXT_RANDOM() is at least 2^31, otherwise 1',
+    '  Select one or two distinct areas using NEXT_RANDOM() as dense areas',
     '  FOR each area',
-    '    lineCount = RANDOM_INTEGER(1, 300)',
+    '    IF this is a dense area',
+    '      lineCount = RANDOM_INTEGER(1, 4)',
+    '    ELSE',
+    '      lineCount = RANDOM_INTEGER(10, 600)',
+    '    END IF',
     '    speedMagnitude = RANDOM_INTEGER(4, 30)',
     '    Choose direction using NEXT_RANDOM()',
     '  END FOR',
