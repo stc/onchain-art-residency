@@ -56,7 +56,7 @@ function generatePseudocode(tokenId = TOKEN_ID) {
   );
 
   return [
-    `TOKEN_ID = ${tokenId} (INPUT TOKEN ID)`,
+    `TOKEN_ID = ${tokenId}`,
     '',
     'ANIMATED CODE RENDERER (NOT THE SVG PREVIEW)',
     'CANVAS_BACKGROUND = BLACK',

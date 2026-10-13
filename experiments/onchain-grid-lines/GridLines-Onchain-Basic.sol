@@ -163,7 +163,7 @@ contract GridOnchain is ERC721, Ownable {
         string memory output = string.concat(
             'TOKEN_ID = ',
             toString(tokenId),
-            ' (INPUT TOKEN ID)\n\n',
+            '\n',
             'ANIMATED CODE RENDERER (NOT THE SVG PREVIEW)\n',
             'CANVAS_BACKGROUND = BLACK\n',
             'LINE_COLOR = WHITE\n',
