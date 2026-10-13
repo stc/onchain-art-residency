@@ -1,7 +1,7 @@
-const TOKEN_ID = 16;
+const TOKEN_ID = 33;
 
 const RANDOM_MODULUS = 2 ** 32;
-const AREA_COUNT_MODULUS = 14;
+const AREA_COUNT_MODULUS = 16;
 const MIN_LINES = 10;
 const MAX_LINES = 600;
 const MIN_SPEED = 4;
@@ -30,7 +30,7 @@ function randomInteger(nextRandom, minimum, maximum) {
 
 function createAreas(tokenId) {
   const nextRandom = createRandomGenerator(tokenId);
-  const areaCount = (tokenId % AREA_COUNT_MODULUS) + 2;
+  const areaCount = (tokenId % AREA_COUNT_MODULUS) + 1;
   const positions = Array.from(
     { length: Math.max(0, areaCount - 1) },
     () => nextRandom(),
@@ -38,10 +38,13 @@ function createAreas(tokenId) {
     .map((position) => position / RANDOM_MODULUS)
     .sort((first, second) => first - second);
   positions.push(1);
-  const denseAreaCount = nextRandom() < RANDOM_MODULUS / 2 ? 1 : 2;
+  const denseAreaCount =
+    areaCount > 1 ? (nextRandom() < RANDOM_MODULUS / 2 ? 1 : 2) : 1;
   const denseAreaIndex = nextRandom() % areaCount;
   const secondDenseAreaIndex =
-    (denseAreaIndex + 1 + (nextRandom() % (areaCount - 1))) % areaCount;
+    areaCount > 1
+      ? (denseAreaIndex + 1 + (nextRandom() % (areaCount - 1))) % areaCount
+      : 0;
 
   return positions.map((position, index) => {
     const isDense =
@@ -71,8 +74,8 @@ function generatePseudocode(tokenId = TOKEN_ID) {
     '',
     'CANVAS_BACKGROUND = BLACK',
     'LINE_COLOR = WHITE',
-    'AREA_COUNT = (TOKEN_ID MODULO 14) + 2',
-    'AREA_COUNT repeats every 14 token IDs and ranges from 2 through 16',
+    'AREA_COUNT = (TOKEN_ID MODULO 16) + 1',
+    'AREA_COUNT repeats every 16 token IDs and ranges from 1 through 16',
     '',
     'PSEUDORANDOM GENERATOR',
     '  state = TOKEN_ID MODULO 2^32',
