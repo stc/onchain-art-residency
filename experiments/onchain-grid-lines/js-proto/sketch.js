@@ -1,4 +1,4 @@
-const TOKEN_ID = 33;
+const TOKEN_ID = 3;
 
 const RANDOM_MODULUS = 2 ** 32;
 const AREA_COUNT_MODULUS = 16;

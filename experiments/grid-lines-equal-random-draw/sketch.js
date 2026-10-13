@@ -1,12 +1,12 @@
-const AREA_COUNT = 3;
+const AREA_COUNT = 5;
 const MIN_LINES = 1;
-const MAX_LINES = 300;
+const MAX_LINES = 5;
 const MIN_SPEED = 4;
 const MAX_SPEED = 30;
 
 let AREA_INTERVAL_MODES = [];
 for(let i=0; i<AREA_COUNT; i++) {
-  Math.random() > 1 ? AREA_INTERVAL_MODES[i] = 'random' : AREA_INTERVAL_MODES[i] = 'equal';
+  Math.random() > 0 ? AREA_INTERVAL_MODES[i] = 'random' : AREA_INTERVAL_MODES[i] = 'equal';
 }
 const AREAS = randomizeAreas(AREA_COUNT);
 const LINE_POSITIONS = AREAS.map(([, lineCount], index) =>
