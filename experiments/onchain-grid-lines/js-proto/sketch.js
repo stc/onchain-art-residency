@@ -69,7 +69,6 @@ function generatePseudocode(tokenId = TOKEN_ID) {
   return [
     `TOKEN_ID = ${tokenId}`,
     '',
-    'ANIMATED CODE RENDERER (NOT THE SVG PREVIEW)',
     'CANVAS_BACKGROUND = BLACK',
     'LINE_COLOR = WHITE',
     'AREA_COUNT = (TOKEN_ID MODULO 14) + 2',
