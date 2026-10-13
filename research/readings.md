@@ -1,6 +1,6 @@
 ## ART
 
-### Sol Lewitt (Paragraphs on Conceptual Art)
+### Sol Lewitt [(Paragraphs on Conceptual Art)](https://mma.pages.tufts.edu/fah188/sol_lewitt/paragraphs%20on%20conceptual%20art.htm)
 
 - In conceptual art the idea or concept is the most important aspect of the work.  When an artist uses a conceptual form of art, it means that all of the planning and decisions are made beforehand and the execution is a perfunctory affair. The idea becomes a machine that makes the art. This kind of art is not theoretical or illustrative of theories; it is intuitive, it is involved with all types of mental processes and it is purposeless.
 
@@ -10,7 +10,7 @@
 
 - Conceptual art doesn’t really have much to do with mathematics, philosophy, or nay other mental discipline. The mathematics used by most artists is simple arithmetic or simple number systems. The philosophy of the work is implicit in the work and it is not an illustration of any system of philosophy.
 
-### Olia Lialina (RightClickSave Interview)
+### Olia Lialina [(RightClickSave Interview)](https://www.rightclicksave.com/article/an-interview-with-olia-lialina)
 
 - A single file or a folder that can become an original and its copies is not what constitutes my artworks, but all the things that happen when they are travelling through the network of people and their computers.
 
@@ -20,7 +20,7 @@
 
 ## LANGUAGE & MEMORY
 
-### Daniel Temkin (esoteric.codes)
+### Daniel Temkin [(esoteric.codes)](https://esoteric.codes/)
 
 - Banal ideas can be rescued by carrying them out with precision, or even through increased repetition, as it is hard for us to understand even relatively immediate repercussions of our actions in the logical space, bringing us again and again to unexpected places.
 
@@ -32,7 +32,7 @@
 
 - If instruction-based techniques become art through intentional non-utility, programming languages become theoretical or esoteric through similar means; they give up practicality in the pursuit of exploration and experimentation. Since it is not easy for us to use them to program, we’re forced to take a step back and consider why the language is this way, what the work is saying.
 
-### Kei Kreutler (Summer of protocols)
+### Kei Kreutler [(Artificial Memory)](https://summerofprotocols.com/artificial-memory-web)
 
 - In contrast to the idea of natural memory, artificial memory involves using aids to help us remember. These include internal aids like memorization techniques that enrich personal memory and external aids like encyclopedias that enrich societal memory. The earliest known artificial memory includes practices like Chinese room mnemonics, associating spaces with concepts, and Australian Aboriginal songlines, associating verses with landscapes.
 
@@ -48,7 +48,7 @@
 
 ## PROTOCOLS
 
-### Rafael Lozano-Hemmer (Conservation of media art)
+### Rafael Lozano-Hemmer [(Conservation of media art)](https://github.com/antimodular/Best-practices-for-conservation-of-media-art)
 
 - Study instruction-based art, in particular Moholy-Nagy “Construction in Enamel 2”, his 1923 painting reportedly ordered over the telephone, and then study the instructions of established artists who pushed and are pushing the boundaries of the art of instructions like Sol LeWitt, Felix González Torres and Tino Seghal. Citing these precedents, and Duchamp of course, will immediately relax the concerns that may arise with your own work’s materiality because this discussion already has been happening in the artworld for a hundred years.
 
@@ -56,7 +56,7 @@
 
 - Versioning should end with the death of the artist unless you leave specific instructions on what you need your estate to accomplish (like Gonzalez-Torres did).
 
-### Luis D Rivero Moreno (Art On the Chain - Conservation)
+### Luis D Rivero Moreno [(Art On the Chain - Conservation)](https://www.tandfonline.com/doi/full/10.1080/14626268.2024.2348035)
 
 - New mediators (or gate-keepers) of the art market in the digital environment, in the form of a multitude of platforms that encourage the production, minting, distribution and sale of works in the form of NFTs, offer little or no information regarding the conservation protocols of the art that is part of them. Beyond the traceability of the transactions, the works themselves are barely referenced in the form of links. Curiously, many of these links appear prematurely broken or misleading. Platforms don't show, among their goals, any preservation interest, and, of course, there is no trace of any conservation laboratories or a team in charge of such tasks. Nor have they fed this debate even theoretically. The option of conserving the works remains forgotten.
 
@@ -76,15 +76,15 @@
 
 - Beyond that, it is necessary to consider blockchain a major step in the whole process of privatization of culture. As well as a paradigm of an individualized and fragmented culture. The efforts needed to preserve art are now mainly personal, concerning specifically every user or collector. Culturally, this fractalization or atomization of efforts makes even more difficult the current challenges.
 
-### Stuart Haber (RightClickSave Interview)
+### Stuart Haber [(RightClickSave Interview)](https://www.rightclicksave.com/article/the-blockchain-was-invented-for-nfts-not-currency)
 
 - In our design of what is now known as the blockchain, we were driven by the idea of ensuring the integrity of records without the need for central trust.
 
-### Vitalik Buterin (Cryptographic World Computer)
+### Vitalik Buterin [(Cryptographic World Computer)](https://vitalik.eth.limo/general/2026/09/27/the_cryptographic_world_computer.html)
 
 - "cryptographic world computer": a shift from Ethereum as solely a ledger onto which you can indiscriminately dump computation and data that gets executed, to an architecture that combines blockchains with cryptographic privacy and verification, and powerful decentralized off-chain components.
 
-### Primavera De Filippi, Peter Bauman (Protocol Art and World Building)
+### Primavera De Filippi, Peter Bauman [(Protocol Art and World Building)](https://www.lerandom.art/editorial/living-aesthetics-a-grammar-of-protocol-art-and-worldbuilding)
 
 - Tracing art’s route to life means examining two dominant strands of contemporary making, protocols and worlds. We define protocols loosely as a set of rules that produce an artifact. So what does that make a world? There are different theories relating protocols to worlds. But the way we see it, a protocol becomes a world when its rules begin describing entire environments rather than singular entities. That said, all protocols have loose worlds, the halos surrounding them, all the activity they gather, much beyond the artist's control. Still, worlds proper are different; they are intentional and traditionally written into protocols.
 
@@ -94,7 +94,7 @@
 
 - Worlds are our vehicle there. According to Helen Palmer and Vicky Hunter, “Worlding is informed by our turning of attention to a certain experience, place or encounter and our active engagement with the materiality and context in which events and interactions occur.” Worlds and experience are intertwined.
 
-### Matteo Pasquinelli (300 Yrs of Algorithmic Rituals)
+### Matteo Pasquinelli [(300 Yrs of Algorithmic Rituals)](https://www.e-flux.com/journal/101/273221/three-thousand-years-of-algorithmic-rituals-the-emergence-of-ai-from-the-computation-of-space)
 
 - Algorithms are not confined to mathematics … The Babylonians used them for deciding points of law, Latin teachers used them to get the grammar right, and they have been used in all cultures for predicting the future, for deciding medical treatment, or for preparing food … We therefore speak of recipes, rules, techniques, processes, procedures, methods, etc., using the same word to apply to different situations. The Chinese, for example, use the word shu (meaning rule, process or stratagem) both for mathematics and in martial arts … In the end, the term algorithm has come to mean any process of systematic calculation, that is a process that could be carried out automatically. Today, principally because of the influence of computing, the idea of finiteness has entered into the meaning of algorithm as an essential element, distinguishing it from vaguer notions such as process, method or technique.
 
