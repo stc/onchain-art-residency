@@ -1,4 +1,4 @@
-# mirror-graph
+# Padimai Onchain Art Residency
 Source Code &amp; Resources for Padimai On-chain Artist residency 
 
 ## Summary
@@ -9,5 +9,3 @@ Mirror Graph proposes a living network of generative artworks, inspired by mnemo
 - experiments: software based sketches to map the different tools and building blocks of the project
 
 - research: context and methodology behind the work, including findings, questions and conclusions along the research process
-
-- website: the user interface to interact with the work
