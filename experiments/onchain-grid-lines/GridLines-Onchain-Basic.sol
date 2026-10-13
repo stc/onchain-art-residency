@@ -5,7 +5,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 
 /// @title Grid Lines Onchain
-/// @notice Generates deterministic equal-spaced grid lines from a token ID.
+/// @notice Generates a binary representation of a token ID as stacked areas.
 contract GridOnchain is ERC721, Ownable {
     uint256 private constant RANDOM_MODULUS = 4_294_967_296;
     uint256 private constant POSITION_SCALE = 1_000_000;
@@ -73,21 +73,58 @@ contract GridOnchain is ERC721, Ownable {
         pure
         returns (string memory)
     {
-        uint256 spacing = (CANVAS_SIZE * POSITION_SCALE) / (tokenId + 1);
-        uint256 remaining = CANVAS_SIZE * POSITION_SCALE - spacing;
+        uint256 digitCount = 1;
+        uint256 value = tokenId;
+        while (value > 1) {
+            value >>= 1;
+            digitCount++;
+        }
 
-        return string.concat(
+        uint256 scaledCanvas = CANVAS_SIZE * POSITION_SCALE;
+        string memory svg = string.concat(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">',
-            '<rect width="1000" height="1000" fill="black"/>',
-            '<defs><pattern id="grid-lines" width="',
-            toDecimal(spacing, 6),
-            '" height="1000" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="1000" stroke="white" stroke-width="1"/></pattern></defs>',
-            '<rect x="',
-            toDecimal(spacing, 6),
-            '" width="',
-            toDecimal(remaining, 6),
-            '" height="1000" fill="url(#grid-lines)"/></svg>'
+            '<rect width="1000" height="1000" fill="black"/>'
         );
+
+        // Bit zero is the bottom area; zero bits remain black.
+        for (uint256 index = 0; index < digitCount; index++) {
+            if (((tokenId >> index) & 1) == 1) {
+                uint256 top = ((digitCount - index - 1) * scaledCanvas) /
+                    digitCount;
+                uint256 bottom = ((digitCount - index) * scaledCanvas) /
+                    digitCount;
+                svg = string.concat(
+                    svg,
+                    '<rect x="0" y="',
+                    toDecimal(top, 6),
+                    '" width="1000" height="',
+                    toDecimal(bottom - top, 6),
+                    '" fill="white"/>'
+                );
+            }
+        }
+
+        // Matching neighbouring areas get a 4px separator; contrasting areas
+        // have no separator.
+        for (uint256 index = 1; index < digitCount; index++) {
+            uint256 lowerBit = (tokenId >> (index - 1)) & 1;
+            uint256 upperBit = (tokenId >> index) & 1;
+            if (lowerBit != upperBit) continue;
+
+            uint256 y = ((digitCount - index) * scaledCanvas) / digitCount;
+            svg = string.concat(
+                svg,
+                '<line x1="0" y1="',
+                toDecimal(y, 6),
+                '" x2="1000" y2="',
+                toDecimal(y, 6),
+                '" stroke="',
+                lowerBit == 1 ? 'black' : 'white',
+                '" stroke-width="4"/>'
+            );
+        }
+
+        return string.concat(svg, '</svg>');
     }
 
     /// @notice Returns the generated SVG as a standalone data URI.
@@ -108,7 +145,7 @@ contract GridOnchain is ERC721, Ownable {
         string memory json = string.concat(
             '{"name":"Grid Lines #',
             toString(tokenId),
-            '","description":"Deterministic equal-spaced grid lines derived from the token ID.","image":"data:image/svg+xml;base64,',
+            '","description":"Binary representation of the token ID in vertically stacked areas.","image":"data:image/svg+xml;base64,',
             base64(bytes(generateSVG(tokenId))),
             '"}'
         );
