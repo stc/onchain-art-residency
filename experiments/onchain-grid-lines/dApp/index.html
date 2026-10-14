@@ -208,7 +208,7 @@
       const CONTRACT_ADDRESS = "0x6eA220535335FCB82C7376495e415f532B4F144D";
       const SEPOLIA_CHAIN_ID = 11155111n;
       const READ_RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
-      const DEPLOYMENT_BLOCK = 11898516;
+      const DEPLOYMENT_BLOCK = 11906400;
       const ABI = [
         "function mint(address recipient, uint256 tokenId)",
         "function owner() view returns (address)",
@@ -258,12 +258,25 @@
         previews.textContent = "Loading…";
 
         try {
-          const logs = await readContract.queryFilter(
-            readContract.filters.Transfer(ethers.ZeroAddress),
-            DEPLOYMENT_BLOCK,
-            "latest",
-          );
-          const tokenIds = [...new Set(logs.map((log) => log.args.tokenId.toString()))]
+          const logs = [];
+          const latestBlock = await readProvider.getBlockNumber();
+          const blockChunkSize = 10_000;
+          // The deployed contract emits this topic (its Transfer event is
+          // non-standard), rather than the canonical ERC-721 Transfer topic.
+          const transferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+          const zeroAddressTopic = ethers.zeroPadValue(ethers.ZeroAddress, 32);
+
+          for (let fromBlock = DEPLOYMENT_BLOCK; fromBlock <= latestBlock; fromBlock += blockChunkSize) {
+            const toBlock = Math.min(fromBlock + blockChunkSize - 1, latestBlock);
+            logs.push(...await readProvider.send("eth_getLogs", [{
+              address: CONTRACT_ADDRESS,
+              fromBlock: ethers.toBeHex(fromBlock),
+              toBlock: ethers.toBeHex(toBlock),
+              topics: [transferTopic, zeroAddressTopic],
+            }]));
+          }
+
+          const tokenIds = [...new Set(logs.map((log) => BigInt(log.topics[3]).toString()))]
             .sort((a, b) => BigInt(a) > BigInt(b) ? -1 : 1);
 
           nextTokenId = tokenIds.length === 0
