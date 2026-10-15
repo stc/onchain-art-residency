@@ -14,7 +14,6 @@ const MAX_PAUSE_DURATION = 16;
 const RESTART_DURATION = 0.12;
 
 const AREAS = createAreas(TOKEN_ID);
-const LINE_POSITIONS = AREAS.map((area) => createLinePositions(area.lineCount));
 const AREA_OFFSETS = AREAS.map(() => 0);
 const AREA_TRAVEL = AREAS.map(() => 0);
 const AREA_CYCLE_INDICES = AREAS.map(() => -1);
@@ -157,13 +156,6 @@ function generatePseudocode(tokenId = TOKEN_ID) {
   ].join('\n');
 }
 
-window.generatePseudocode = generatePseudocode;
-console.log(generatePseudocode());
-
-function createLinePositions(lineCount) {
-  return Array.from({ length: lineCount }, (_, index) => index / lineCount);
-}
-
 function getMovementSpeed(area, time) {
   const cycleLength =
     area.cycleInterval + STOP_DURATION + area.pauseDuration + RESTART_DURATION;
@@ -220,7 +212,6 @@ function playTone(areaIndex) {
   oscillator.stop(now + 0.025);
 }
 
-window.enableAudio = enableAudio;
 window.addEventListener('pointerdown', enableAudio, { once: true });
 
 const canvas = document.getElementById('canvas');
@@ -253,29 +244,25 @@ function drawLines(width, height) {
       right,
       height,
       AREA_OFFSETS[index],
-      LINE_POSITIONS[index],
+      area.lineCount,
     );
     left = right;
   }
 }
 
-function drawArea(left, right, height, offset, positions) {
-  if (right <= left || positions.length === 0) return;
+function drawArea(left, right, height, offset, lineCount) {
+  if (right <= left || lineCount === 0) return;
 
-  positions.forEach((position, index) => {
-    const nextPosition = positions[(index + 1) % positions.length];
-    const interval =
-      (index === positions.length - 1
-        ? 1 - position + nextPosition
-        : nextPosition - position) * height;
-    const y = ((position * height + offset) % height + height) % height;
+  const interval = height / lineCount;
+  for (let index = 0; index < lineCount; index += 1) {
+    const y = (((index / lineCount) * height + offset) % height + height) % height;
 
     context.lineWidth = interval / 2;
     context.beginPath();
     context.moveTo(left, y);
     context.lineTo(right, y);
     context.stroke();
-  });
+  }
 }
 
 function animate(time) {

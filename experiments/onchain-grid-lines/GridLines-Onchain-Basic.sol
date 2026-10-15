@@ -65,46 +65,58 @@ contract GridOnchain is ERC721, Ownable {
             state = nextRandom(state);
             bool isDense = index == denseAreaIndex ||
                 (denseAreaCount == 2 && index == secondDenseAreaIndex);
-            uint256 lineCount = isDense
-                ? randomInteger(state, 1, 4)
-                : randomInteger(state, MIN_LINES, MAX_LINES);
-
-            state = nextRandom(state);
-            uint256 magnitude = randomInteger(state, MIN_SPEED, MAX_SPEED);
-
-            state = nextRandom(state);
-            int256 speed = state < RANDOM_MODULUS / 2
-                ? -int256(magnitude)
-                : int256(magnitude);
-
-            state = nextRandom(state);
-            uint256 cycleInterval = randomInteger(
-                state,
-                MIN_CYCLE_INTERVAL,
-                MAX_CYCLE_INTERVAL
-            );
-
-            state = nextRandom(state);
-            uint256 cycleOffset = randomInteger(state, 0, cycleInterval);
-
-            state = nextRandom(state);
-            uint256 pauseDuration = randomInteger(state, 1, 16);
-
-            state = nextRandom(state);
-            uint256 restartRandomState = state;
-
-            areas[index] = Area({
-                position: positions[index] == RANDOM_MODULUS
-                    ? POSITION_SCALE
-                    : (positions[index] * POSITION_SCALE) / RANDOM_MODULUS,
-                lineCount: lineCount,
-                speed: speed,
-                cycleInterval: cycleInterval,
-                cycleOffset: cycleOffset,
-                pauseDuration: pauseDuration,
-                restartRandomState: restartRandomState
-            });
+            Area memory area;
+            (area, state) = createArea(state, positions[index], isDense);
+            areas[index] = area;
         }
+    }
+
+    function createArea(
+        uint256 state,
+        uint256 position,
+        bool isDense
+    ) internal pure returns (Area memory area, uint256 nextState) {
+        state = nextRandom(state);
+        uint256 lineCount = isDense
+            ? randomInteger(state, 1, 4)
+            : randomInteger(state, MIN_LINES, MAX_LINES);
+
+        state = nextRandom(state);
+        uint256 magnitude = randomInteger(state, MIN_SPEED, MAX_SPEED);
+
+        state = nextRandom(state);
+        int256 speed = state < RANDOM_MODULUS / 2
+            ? -int256(magnitude)
+            : int256(magnitude);
+
+        state = nextRandom(state);
+        uint256 cycleInterval = randomInteger(
+            state,
+            MIN_CYCLE_INTERVAL,
+            MAX_CYCLE_INTERVAL
+        );
+
+        state = nextRandom(state);
+        uint256 cycleOffset = randomInteger(state, 0, cycleInterval);
+
+        state = nextRandom(state);
+        uint256 pauseDuration = randomInteger(state, 1, 16);
+
+        state = nextRandom(state);
+        uint256 restartRandomState = state;
+
+        area = Area({
+            position: position == RANDOM_MODULUS
+                ? POSITION_SCALE
+                : (position * POSITION_SCALE) / RANDOM_MODULUS,
+            lineCount: lineCount,
+            speed: speed,
+            cycleInterval: cycleInterval,
+            cycleOffset: cycleOffset,
+            pauseDuration: pauseDuration,
+            restartRandomState: restartRandomState
+        });
+        nextState = state;
     }
 
     /// @notice Returns the generated SVG for a token ID.
@@ -203,7 +215,7 @@ contract GridOnchain is ERC721, Ownable {
         string memory output = string.concat(
             'TOKEN_ID = ',
             toString(tokenId),
-            '\nCANVAS_BACKGROUND = BLACK\nLINE_COLOR = WHITE\nAREA_COUNT = (TOKEN_ID MODULO 16) + 1\nAREA_COUNT repeats every 16 token IDs and ranges from 1 through 16\n\nPSEUDORANDOM GENERATOR\n  state = TOKEN_ID MODULO 2^32\n  NEXT_RANDOM:\n    state = (1,664,525 * state + 1,013,904,223) MODULO 2^32\n    RETURN state\n  RANDOM_INTEGER(minimum, maximum):\n    value = NEXT_RANDOM()\n    RETURN minimum + FLOOR(value * (maximum - minimum + 1) / 2^32)\n\nCREATE AREAS\n  Divide the canvas into AREA_COUNT vertical areas using NEXT_RANDOM()\n  Sort the positions from left to right\n  DENSE_AREA_COUNT = 2 if NEXT_RANDOM() is at least 2^31, otherwise 1\n  Select one or two distinct areas using NEXT_RANDOM() as dense areas\n  FOR each area\n    IF this is a dense area\n      lineCount = RANDOM_INTEGER(1, 4)\n    ELSE\n      lineCount = RANDOM_INTEGER(10, 600)\n    END IF\n    speedMagnitude = RANDOM_INTEGER(4, 30)\n    Choose direction using NEXT_RANDOM()\n    cycleInterval = RANDOM_INTEGER(3, 12) seconds\n    cycleOffset = RANDOM_INTEGER(0, cycleInterval) seconds\n    pauseDuration = RANDOM_INTEGER(1, 16) seconds\n    Seed the restart speed generator using NEXT_RANDOM()\n  END FOR\n\nANIMATION LOOP\n  STOP_DURATION = 2.4 seconds\n  Each area holds at zero for its pauseDuration (1 to 16 seconds)\n  RESTART_DURATION = 0.12 seconds\n  Clear the canvas with CANVAS_BACKGROUND\n  FOR each area\n    Draw its horizontal lines using LINE_COLOR\n    Set each line width to half the distance to the next line\n    Move each horizontal line vertically according to the area's current speed\n    After cycleInterval seconds, tween speed to zero over STOP_DURATION\n    Hold at zero for pauseDuration, then tween back to full speed over RESTART_DURATION\n  END FOR\n  Play a short tone when a line enters the scene\n  Repeat\n\nAUDIO\n  pitch = 4800 + (AREA_INDEX MODULO 8) * 1300 Hz\n  gain = 0.012 + (AREA_INDEX MODULO 8) * 0.004\n\nTOKEN-ID DERIVED VALUES\n'
+            '\nCANVAS_BACKGROUND = BLACK\nLINE_COLOR = WHITE\nAREA_COUNT = (TOKEN_ID MODULO 16) + 1\nAREA_COUNT repeats every 16 token IDs and ranges from 1 through 16\n\nPSEUDORANDOM GENERATOR\n  state = TOKEN_ID MODULO 2^32\n  NEXT_RANDOM:\n    state = (1,664,525 * state + 1,013,904,223) MODULO 2^32\n    RETURN state\n  RANDOM_INTEGER(minimum, maximum):\n    value = NEXT_RANDOM()\n    RETURN minimum + FLOOR(value * (maximum - minimum + 1) / 2^32)\n\nCREATE AREAS\n  Divide the canvas into AREA_COUNT vertical areas using NEXT_RANDOM()\n  Sort the positions from left to right\n  DENSE_AREA_COUNT = 2 if NEXT_RANDOM() is at least 2^31, otherwise 1\n  Select one or two distinct areas using NEXT_RANDOM() as dense areas\n  FOR each area\n    IF this is a dense area\n      lineCount = RANDOM_INTEGER(1, 4)\n    ELSE\n      lineCount = RANDOM_INTEGER(10, 600)\n    END IF\n    speedMagnitude = RANDOM_INTEGER(4, 30)\n    Choose direction using NEXT_RANDOM()\n    cycleInterval = RANDOM_INTEGER(3, 12) seconds\n    cycleOffset = RANDOM_INTEGER(0, cycleInterval) seconds\n    pauseDuration = RANDOM_INTEGER(1, 16) seconds\n    Seed the restart speed generator using NEXT_RANDOM()\n  END FOR\n\nANIMATION LOOP\n  STOP_DURATION = 2.4 seconds\n  Each area holds at zero for its pauseDuration (1 to 16 seconds)\n  RESTART_DURATION = 0.12 seconds\n  Clear the canvas with CANVAS_BACKGROUND\n  FOR each area\n    Draw its horizontal lines using LINE_COLOR\n    Set each line width to half the distance to the next line\n    Move each horizontal line vertically according to the current speed of the area\n    After cycleInterval seconds, tween speed to zero over STOP_DURATION\n    Hold at zero for pauseDuration, then tween back to full speed over RESTART_DURATION\n  END FOR\n  Play a short tone when a line enters the scene\n  Repeat\n\nAUDIO\n  pitch = 4800 + (AREA_INDEX MODULO 8) * 1300 Hz\n  gain = 0.012 + (AREA_INDEX MODULO 8) * 0.004\n\nTOKEN-ID DERIVED VALUES\n'
         );
 
         for (uint256 index = 0; index < areas.length; index++) {
@@ -235,7 +247,7 @@ contract GridOnchain is ERC721, Ownable {
         return string.concat(
             'const TOKEN_ID=',
             toString(tokenId),
-            ';const RANDOM_MODULUS=2**32,MIN_LINES=10,MAX_LINES=600,MIN_SPEED=4,MAX_SPEED=30,MIN_CYCLE_INTERVAL=3,MAX_CYCLE_INTERVAL=12,STOP_DURATION=2.4,MIN_PAUSE_DURATION=1,MAX_PAUSE_DURATION=16,RESTART_DURATION=.12;const AREAS=createAreas(TOKEN_ID),LINE_POSITIONS=AREAS.map(area=>createLinePositions(area.lineCount)),AREA_OFFSETS=AREAS.map(()=>0),AREA_TRAVEL=AREAS.map(()=>0),AREA_CYCLE_INDICES=AREAS.map(()=>-1);let previousTime=0,animationTime=0,audioContext;function createRandomGenerator(tokenId){let state=tokenId>>>0;return()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state}}function randomInteger(nextRandom,minimum,maximum){const state=nextRandom();return minimum+Math.floor(state*(maximum-minimum+1)/RANDOM_MODULUS)}function createAreas(tokenId){const nextRandom=createRandomGenerator(tokenId),areaCount=tokenId%16+1,positions=Array.from({length:areaCount-1},()=>nextRandom()/RANDOM_MODULUS).sort((first,second)=>first-second);positions.push(1);const denseAreaCount=areaCount>1?(nextRandom()<RANDOM_MODULUS/2?1:2):1,denseAreaIndex=nextRandom()%areaCount,secondDenseAreaIndex=areaCount>1?(denseAreaIndex+1+nextRandom()%(areaCount-1))%areaCount:0;return positions.map((position,index)=>{const isDense=index===denseAreaIndex||(denseAreaCount===2&&index===secondDenseAreaIndex),lineCount=randomInteger(nextRandom,isDense?1:MIN_LINES,isDense?4:MAX_LINES),magnitude=randomInteger(nextRandom,MIN_SPEED,MAX_SPEED),speed=nextRandom()<RANDOM_MODULUS/2?-magnitude:magnitude,cycleInterval=randomInteger(nextRandom,MIN_CYCLE_INTERVAL,MAX_CYCLE_INTERVAL),cycleOffset=randomInteger(nextRandom,0,cycleInterval),pauseDuration=randomInteger(nextRandom,MIN_PAUSE_DURATION,MAX_PAUSE_DURATION),restartRandomState=nextRandom();return{position,lineCount,speed,cycleInterval,cycleOffset,pauseDuration,restartRandomState}})}function createLinePositions(lineCount){return Array.from({length:lineCount},(_,index)=>index/lineCount)}function getMovementSpeed(area,time){const cycleLength=area.cycleInterval+STOP_DURATION+area.pauseDuration+RESTART_DURATION,cycleTime=(time+area.cycleOffset)%cycleLength;if(cycleTime<area.cycleInterval)return area.speed;const stopTime=cycleTime-area.cycleInterval;if(stopTime<STOP_DURATION)return area.speed*(1-stopTime/STOP_DURATION);const restartTime=stopTime-STOP_DURATION-area.pauseDuration;if(restartTime<0)return 0;return area.currentRestartSpeed*Math.min(1,restartTime/RESTART_DURATION)}function getCycleIndex(area,time){const cycleLength=area.cycleInterval+STOP_DURATION+area.pauseDuration+RESTART_DURATION;return Math.floor((time+area.cycleOffset)/cycleLength)}function chooseRestartSpeed(area){area.restartRandomState=(Math.imul(1664525,area.restartRandomState)+1013904223)>>>0;const magnitude=MIN_SPEED+Math.floor(area.restartRandomState*(MAX_SPEED-MIN_SPEED+1)/RANDOM_MODULUS);area.restartRandomState=(Math.imul(1664525,area.restartRandomState)+1013904223)>>>0;area.currentRestartSpeed=area.restartRandomState<RANDOM_MODULUS/2?-magnitude:magnitude}function enableAudio(){audioContext||=new AudioContext();audioContext.resume()}function playTone(areaIndex){if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type="sine";oscillator.frequency.value=4800+(areaIndex%8)*1300;gain.gain.setValueAtTime(.012+(areaIndex%8)*.004,now);gain.gain.exponentialRampToValueAtTime(.001,now+.025);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.025)}window.enableAudio=enableAudio;window.addEventListener("pointerdown",enableAudio,{once:true});const canvas=document.getElementById("canvas"),context=canvas.getContext("2d");function resizeCanvas(){const pixelRatio=window.devicePixelRatio||1,width=window.innerWidth,height=window.innerHeight;canvas.width=width*pixelRatio;canvas.height=height*pixelRatio;context.setTransform(pixelRatio,0,0,pixelRatio,0,0);drawLines(width,height)}function drawLines(width,height){context.fillStyle="#000";context.fillRect(0,0,width,height);context.strokeStyle="#fff";let left=0;for(const[index,area]of AREAS.entries()){const right=Math.max(left,Math.min(area.position,1)*width);drawArea(left,right,height,AREA_OFFSETS[index],LINE_POSITIONS[index]);left=right}}function drawArea(left,right,height,offset,positions){if(right<=left||positions.length===0)return;positions.forEach((position,index)=>{const nextPosition=positions[(index+1)%positions.length],interval=(index===positions.length-1?1-position+nextPosition:nextPosition-position)*height,y=((position*height+offset)%height+height)%height;context.lineWidth=interval/2;context.beginPath();context.moveTo(left,y);context.lineTo(right,y);context.stroke()})}function animate(time){const elapsed=previousTime===0?0:(time-previousTime)/1000;previousTime=time;animationTime+=elapsed;AREA_OFFSETS.forEach((_,index)=>{const area=AREAS[index],cycleIndex=getCycleIndex(area,animationTime);if(cycleIndex!==AREA_CYCLE_INDICES[index]){AREA_CYCLE_INDICES[index]=cycleIndex;chooseRestartSpeed(area)}const spacing=window.innerHeight/area.lineCount,previousLine=Math.floor(Math.abs(AREA_TRAVEL[index])/spacing);AREA_TRAVEL[index]+=getMovementSpeed(area,animationTime)*elapsed;const currentLine=Math.floor(Math.abs(AREA_TRAVEL[index])/spacing);for(let line=previousLine;line<currentLine;line++)playTone(index);AREA_OFFSETS[index]=AREA_TRAVEL[index]%window.innerHeight});drawLines(window.innerWidth,window.innerHeight);window.requestAnimationFrame(animate)}window.addEventListener("resize",animate);resizeCanvas();window.requestAnimationFrame(animate);'
+            ';const R=2**32,L=10,X=600,S=4,M=30,I=3,J=12,D=2.4,P=1,Q=16,A=.12;const E=areas(TOKEN_ID),O=E.map(()=>0),T=E.map(()=>0),C=E.map(()=>-1);let p=0,t=0,x;function rng(v){let s=v>>>0;return()=>s=(Math.imul(1664525,s)+1013904223)>>>0}function ri(n,a,b){return a+Math.floor(n()*(b-a+1)/R)}function areas(id){let n=rng(id),c=id%16+1,q=Array.from({length:c-1},()=>n()/R).sort((a,b)=>a-b);q.push(1);let d=c>1?(n()<R/2?1:2):1,i=n()%c,j=c>1?(i+1+n()%(c-1))%c:0;return q.map((z,k)=>{let h=k==i||d==2&&k==j,l=ri(n,h?1:L,h?4:X),m=ri(n,S,M),s=n()<R/2?-m:m,u=ri(n,I,J),o=ri(n,0,u),w=ri(n,1,Q);return{x:z,n:l,s,u,o,w,r:n()}})}function sp(a,y){let l=a.u+D+a.w+A,e=(y+a.o)%l;if(e<a.u)return a.s;let d=e-a.u;if(d<D)return a.s*(1-d/D);d-=D+a.w;if(d<0)return 0;return a.v*Math.min(1,d/A)}function ci(a,y){return Math.floor((y+a.o)/(a.u+D+a.w+A))}function rs(a){a.r=(Math.imul(1664525,a.r)+1013904223)>>>0;let m=S+Math.floor(a.r*(M-S+1)/R);a.r=(Math.imul(1664525,a.r)+1013904223)>>>0;a.v=a.r<R/2?-m:m}function tn(i){if(!x||x.state!=="running")return;let n=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type="sine";o.frequency.value=4800+(i%8)*1300;g.gain.setValueAtTime(.012+(i%8)*.004,n);g.gain.exponentialRampToValueAtTime(.001,n+.025);o.connect(g);g.connect(x.destination);o.start(n);o.stop(n+.025)}addEventListener("pointerdown",()=>{x||=new AudioContext();x.resume()},{once:true});const c=document.getElementById("canvas"),g=c.getContext("2d");function re(){let d=devicePixelRatio||1,w=innerWidth,h=innerHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0);dr(w,h)}function dr(w,h){g.fillStyle="#000";g.fillRect(0,0,w,h);g.strokeStyle="#fff";let l=0;E.forEach((a,i)=>{let r=Math.max(l,Math.min(a.x,1)*w);da(l,r,h,O[i],a);l=r})}function da(l,r,h,o,a){if(r<=l||!a.n)return;let q=h/a.n;for(let i=0;i<a.n;i++){let y=((i/a.n*h+o)%h+h)%h;g.lineWidth=q/2;g.beginPath();g.moveTo(l,y);g.lineTo(r,y);g.stroke()}}function an(y){let e=p?(y-p)/1e3:0;p=y;t+=e;E.forEach((a,i)=>{let k=ci(a,t);if(k!=C[i])C[i]=k,rs(a);let q=innerHeight/a.n,b=Math.floor(Math.abs(T[i])/q);T[i]+=sp(a,t)*e;let d=Math.floor(Math.abs(T[i])/q);for(;b<d;b++)tn(i);O[i]=T[i]%innerHeight});dr(innerWidth,innerHeight);requestAnimationFrame(an)}addEventListener("resize",re);re();requestAnimationFrame(an);'
         );
     }
 
