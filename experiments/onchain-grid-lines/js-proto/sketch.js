@@ -1,4 +1,4 @@
-const TOKEN_ID = 3;
+const TOKEN_ID = 26;
 
 const RANDOM_MODULUS = 2 ** 32;
 const AREA_COUNT_MODULUS = 16;
@@ -6,12 +6,20 @@ const MIN_LINES = 10;
 const MAX_LINES = 600;
 const MIN_SPEED = 4;
 const MAX_SPEED = 30;
+const MIN_CYCLE_INTERVAL = 3;
+const MAX_CYCLE_INTERVAL = 12;
+const STOP_DURATION = 2.4;
+const MIN_PAUSE_DURATION = 1;
+const MAX_PAUSE_DURATION = 16;
+const RESTART_DURATION = 0.12;
 
 const AREAS = createAreas(TOKEN_ID);
 const LINE_POSITIONS = AREAS.map((area) => createLinePositions(area.lineCount));
 const AREA_OFFSETS = AREAS.map(() => 0);
 const AREA_TRAVEL = AREAS.map(() => 0);
+const AREA_CYCLE_INDICES = AREAS.map(() => -1);
 let previousTime = 0;
+let animationTime = 0;
 let audioContext;
 
 function createRandomGenerator(tokenId) {
@@ -57,8 +65,28 @@ function createAreas(tokenId) {
     );
     const magnitude = randomInteger(nextRandom, MIN_SPEED, MAX_SPEED);
     const speed = nextRandom() < RANDOM_MODULUS / 2 ? -magnitude : magnitude;
+    const cycleInterval = randomInteger(
+      nextRandom,
+      MIN_CYCLE_INTERVAL,
+      MAX_CYCLE_INTERVAL,
+    );
+    const cycleOffset = randomInteger(nextRandom, 0, cycleInterval);
+    const pauseDuration = randomInteger(
+      nextRandom,
+      MIN_PAUSE_DURATION,
+      MAX_PAUSE_DURATION,
+    );
+    const restartRandomState = nextRandom();
 
-    return { position, lineCount, speed };
+    return {
+      position,
+      lineCount,
+      speed,
+      cycleInterval,
+      cycleOffset,
+      pauseDuration,
+      restartRandomState,
+    };
   });
 }
 
@@ -66,7 +94,7 @@ function generatePseudocode(tokenId = TOKEN_ID) {
   const areas = createAreas(tokenId);
   const derivedValues = areas.map(
     (area, index) =>
-      `  AREA ${index + 1}: position = ${area.position}, lineCount = ${area.lineCount}, speed = ${area.speed}`,
+      `  AREA ${index + 1}: position = ${Number(area.position.toFixed(2))}, lineCount = ${area.lineCount}, speed = ${area.speed}, cycleInterval = ${area.cycleInterval}, cycleOffset = ${area.cycleOffset}, pauseDuration = ${area.pauseDuration}`,
   );
 
   return [
@@ -99,17 +127,30 @@ function generatePseudocode(tokenId = TOKEN_ID) {
     '    END IF',
     '    speedMagnitude = RANDOM_INTEGER(4, 30)',
     '    Choose direction using NEXT_RANDOM()',
+    '    cycleInterval = RANDOM_INTEGER(3, 12) seconds',
+    '    cycleOffset = RANDOM_INTEGER(0, cycleInterval) seconds',
+    '    pauseDuration = RANDOM_INTEGER(1, 16) seconds',
+    '    Seed the restart speed generator using NEXT_RANDOM()',
     '  END FOR',
     '',
     'ANIMATION LOOP',
+    `  STOP_DURATION = ${STOP_DURATION} seconds`,
+    '  Each area holds at zero for its pauseDuration (1 to 16 seconds)',
+    `  RESTART_DURATION = ${RESTART_DURATION} seconds`,
     '  Clear the canvas with CANVAS_BACKGROUND',
     '  FOR each area',
     '    Draw its horizontal lines using LINE_COLOR',
     '    Set each line width to half the distance to the next line',
-    '    Move the lines vertically according to the area speed',
+    "    Move each horizontal line vertically according to the area's current speed",
+    '    After cycleInterval seconds, tween speed to zero over STOP_DURATION',
+    '    Hold at zero for pauseDuration, then tween back to full speed over RESTART_DURATION',
     '  END FOR',
     '  Play a short tone when a line enters the scene',
     '  Repeat',
+    '',
+    'AUDIO',
+    '  pitch = 4800 + (AREA_INDEX MODULO 8) * 1300 Hz',
+    '  gain = 0.012 + (AREA_INDEX MODULO 8) * 0.004',
     '',
     'TOKEN-ID DERIVED VALUES',
     ...derivedValues,
@@ -121,6 +162,41 @@ console.log(generatePseudocode());
 
 function createLinePositions(lineCount) {
   return Array.from({ length: lineCount }, (_, index) => index / lineCount);
+}
+
+function getMovementSpeed(area, time) {
+  const cycleLength =
+    area.cycleInterval + STOP_DURATION + area.pauseDuration + RESTART_DURATION;
+  const cycleTime = (time + area.cycleOffset) % cycleLength;
+
+  if (cycleTime < area.cycleInterval) return area.speed;
+
+  const stopTime = cycleTime - area.cycleInterval;
+  if (stopTime < STOP_DURATION) {
+    return area.speed * (1 - stopTime / STOP_DURATION);
+  }
+
+  const restartTime = stopTime - STOP_DURATION - area.pauseDuration;
+  if (restartTime < 0) return 0;
+  return area.currentRestartSpeed * Math.min(1, restartTime / RESTART_DURATION);
+}
+
+function getCycleIndex(area, time) {
+  const cycleLength =
+    area.cycleInterval + STOP_DURATION + area.pauseDuration + RESTART_DURATION;
+  return Math.floor((time + area.cycleOffset) / cycleLength);
+}
+
+function chooseRestartSpeed(area) {
+  area.restartRandomState =
+    (Math.imul(1_664_525, area.restartRandomState) + 1_013_904_223) >>> 0;
+  const magnitude =
+    MIN_SPEED +
+    Math.floor((area.restartRandomState * (MAX_SPEED - MIN_SPEED + 1)) / RANDOM_MODULUS);
+  area.restartRandomState =
+    (Math.imul(1_664_525, area.restartRandomState) + 1_013_904_223) >>> 0;
+  area.currentRestartSpeed =
+    area.restartRandomState < RANDOM_MODULUS / 2 ? -magnitude : magnitude;
 }
 
 function enableAudio() {
@@ -135,8 +211,8 @@ function playTone(areaIndex) {
   const oscillator = audioContext.createOscillator();
   const gain = audioContext.createGain();
   oscillator.type = 'sine';
-  oscillator.frequency.value = 2880 + (areaIndex % 8) * 1100;
-  gain.gain.setValueAtTime(0.04, now);
+  oscillator.frequency.value = 4800 + (areaIndex % 8) * 1300;
+  gain.gain.setValueAtTime(0.012 + (areaIndex % 8) * 0.004, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
   oscillator.connect(gain);
   gain.connect(audioContext.destination);
@@ -205,12 +281,18 @@ function drawArea(left, right, height, offset, positions) {
 function animate(time) {
   const elapsed = previousTime === 0 ? 0 : (time - previousTime) / 1000;
   previousTime = time;
+  animationTime += elapsed;
 
   AREA_OFFSETS.forEach((_, index) => {
     const area = AREAS[index];
+    const cycleIndex = getCycleIndex(area, animationTime);
+    if (cycleIndex !== AREA_CYCLE_INDICES[index]) {
+      AREA_CYCLE_INDICES[index] = cycleIndex;
+      chooseRestartSpeed(area);
+    }
     const spacing = window.innerHeight / area.lineCount;
     const previousLine = Math.floor(Math.abs(AREA_TRAVEL[index]) / spacing);
-    AREA_TRAVEL[index] += area.speed * elapsed;
+    AREA_TRAVEL[index] += getMovementSpeed(area, animationTime) * elapsed;
     const currentLine = Math.floor(Math.abs(AREA_TRAVEL[index]) / spacing);
 
     for (let line = previousLine; line < currentLine; line += 1) {
