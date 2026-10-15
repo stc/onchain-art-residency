@@ -3,10 +3,11 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/common/ERC2981.sol";
 
 /// @title Grid Lines Onchain
 /// @notice Generates a binary representation of a token ID as stacked areas.
-contract GridOnchain is ERC721, Ownable {
+contract GridOnchain is ERC721, ERC2981, Ownable {
     uint256 private constant RANDOM_MODULUS = 4_294_967_296;
     uint256 private constant POSITION_SCALE = 1_000_000;
     uint256 private constant CANVAS_SIZE = 1_000;
@@ -16,6 +17,8 @@ contract GridOnchain is ERC721, Ownable {
     uint256 private constant MAX_SPEED = 30;
     uint256 private constant MIN_CYCLE_INTERVAL = 3;
     uint256 private constant MAX_CYCLE_INTERVAL = 12;
+    uint256 private constant MAX_PUBLIC_TOKEN_ID = 127;
+    uint256 private constant MAX_WALLET_TOKENS = 10;
 
     struct Area {
         uint256 position;
@@ -27,10 +30,48 @@ contract GridOnchain is ERC721, Ownable {
         uint256 restartRandomState;
     }
 
-    constructor() ERC721("Grid Lines", "GRID") Ownable(msg.sender) {}
+    constructor() ERC721("Grid Lines", "GRID") Ownable(msg.sender) {
+        _setDefaultRoyalty(msg.sender, 1_000);
+    }
 
     function mint(address recipient, uint256 tokenId) external onlyOwner {
         _safeMint(recipient, tokenId);
+    }
+
+    /// @notice Mints an available token ID from the public 0–127 range.
+    function publicMint(uint256 tokenId) external {
+        require(tokenId <= MAX_PUBLIC_TOKEN_ID, "Token ID out of range");
+        require(_ownerOf(tokenId) == address(0), "Token already minted");
+        _safeMint(msg.sender, tokenId);
+    }
+
+    /// @notice Updates the royalty recipient while keeping the royalty at 10%.
+    function setRoyaltyRecipient(address recipient) external onlyOwner {
+        _setDefaultRoyalty(recipient, 1_000);
+    }
+
+    function supportsInterface(bytes4 interfaceId)
+        public
+        view
+        override(ERC721, ERC2981)
+        returns (bool)
+    {
+        return super.supportsInterface(interfaceId);
+    }
+
+    function _update(address to, uint256 tokenId, address auth)
+        internal
+        override
+        returns (address)
+    {
+        address from = _ownerOf(tokenId);
+        if (to != address(0) && from != to) {
+            require(
+                balanceOf(to) < MAX_WALLET_TOKENS,
+                "Wallet token limit reached"
+            );
+        }
+        return super._update(to, tokenId, auth);
     }
 
     function getAreas(uint256 tokenId)
