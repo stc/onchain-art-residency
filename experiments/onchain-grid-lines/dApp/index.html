@@ -18,7 +18,7 @@
         padding: 24px 3vw;
         background: #000;
         color: #fff;
-        font: 16px/1.4 "IBM Plex Mono", monospace;
+        font: 14px/1.4 "IBM Plex Mono", monospace;
       }
 
       h1, h2, label {
@@ -30,7 +30,7 @@
         display: inline-block;
         margin: 0;
         padding: 0 6px;
-        font-size: 1.5rem;
+        font-size: 1.25rem;
       }
       label { padding: 0 6px; }
 
@@ -80,13 +80,13 @@
       button {
         min-width: 0;
         width: auto;
-        padding: 10px;
+        padding: 6px 8px;
         border: 0;
         border-radius: 0;
         background: #fff;
         color: #000;
         font: inherit;
-        font-size: 14px;
+        font-size: 12px;
       }
 
       button { cursor: pointer; }
@@ -97,7 +97,7 @@
       button:hover { background: #ccc; }
       button:disabled { cursor: wait; opacity: 0.5; }
 
-      #wallet { word-break: break-all; color: #666; }
+      #wallet { word-break: break-all; color: #666; font-size: 12px; }
       #status { min-height: 1.5em; white-space: pre-wrap; }
       a { color: #fff; }
 
@@ -344,7 +344,7 @@
         recipientInput.value = address;
         walletLabel.textContent = `Connected: ${address}`;
         mintButton.disabled = false;
-        connectButton.textContent = "Wallet connected";
+        connectButton.textContent = "Connected";
       }
 
       async function mint(event) {

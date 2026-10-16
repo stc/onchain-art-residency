@@ -1,4 +1,4 @@
-const TOKEN_ID = 26;
+const TOKEN_ID = 79;
 
 const RANDOM_MODULUS = 2 ** 32;
 const AREA_COUNT_MODULUS = 16;
@@ -219,8 +219,8 @@ const context = canvas.getContext('2d');
 
 function resizeCanvas() {
   const pixelRatio = window.devicePixelRatio || 1;
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
 
   canvas.width = width * pixelRatio;
   canvas.height = height * pixelRatio;
