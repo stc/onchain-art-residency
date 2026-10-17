@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triple Wolfram Automata</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #000;
+    color: #fff;
+    font-family: monospace;
+}
+
+h1 {
+    font-size: 18px;
+    font-weight: normal;
+    margin: 0 0 20px;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 20px;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+}
+
+input, button {
+    background: #000;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 7px;
+    color: #fff;
+    font: inherit;
+}
+
+input[type="number"] { width: 85px; }
+
+input[type="range"] {
+    width: 110px;
+    padding: 0;
+}
+
+button { cursor: pointer; }
+button:hover { background: #222; }
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    border: 1px solid #333;
+}
+
+.info {
+    color: #888;
+    font-size: 11px;
+    line-height: 1.8;
+    margin-top: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>TRIPLE WOLFRAM AUTOMATA</h1>
+
+<div class="controls">
+
+    <label>
+        Rule A
+        <input id="ruleA" type="number" min="0" max="255" value="30">
+    </label>
+
+    <label>
+        Rule B
+        <input id="ruleB" type="number" min="0" max="255" value="110">
+    </label>
+
+    <label>
+        Rule C
+        <input id="ruleC" type="number" min="0" max="255" value="90">
+    </label>
+
+    <label>
+        Spacing A
+        <input id="spacingA" type="number" min="1" max="256" value="4">
+    </label>
+
+    <label>
+        Spacing B
+        <input id="spacingB" type="number" min="1" max="256" value="8">
+    </label>
+
+    <label>
+        Step Interval
+        <input id="stepInterval" type="number" min="1" max="1000" value="5">
+    </label>
+
+    <label>
+        Cell size
+        <input id="cellSize" type="range" min="2" max="10" value="4">
+    </label>
+
+    <button id="randomRules">Randomize Rules</button>
+    <button id="randomize">Randomize Initial Line</button>
+    <button id="reset">Reset</button>
+
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div class="info" id="info"></div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const ruleA = document.getElementById("ruleA");
+const ruleB = document.getElementById("ruleB");
+const ruleC = document.getElementById("ruleC");
+
+const spacingA = document.getElementById("spacingA");
+const spacingB = document.getElementById("spacingB");
+const stepInterval = document.getElementById("stepInterval");
+const cellSize = document.getElementById("cellSize");
+
+const info = document.getElementById("info");
+
+let grid = [];
+let cols = 0;
+let rows = 0;
+let randomInitial = false;
+
+function clampInt(input, min, max) {
+    const value = Math.floor(Number(input.value));
+
+    return Math.max(
+        min,
+        Math.min(max, Number.isFinite(value) ? value : min)
+    );
+}
+
+function getRule(input) {
+    return clampInt(input, 0, 255);
+}
+
+function getSpacing(input) {
+    return clampInt(input, 1, 1000000);
+}
+
+function getInterval() {
+    return clampInt(stepInterval, 1, 1000000);
+}
+
+function setup() {
+    const size = Number(cellSize.value);
+
+    cols = Math.max(1, Math.floor(canvas.clientWidth / size));
+    rows = Math.max(1, Math.floor(650 / size));
+
+    canvas.width = cols;
+    canvas.height = rows;
+
+    if (randomInitial) {
+        grid = Array.from(
+            { length: cols },
+            () => Math.random() < 0.5 ? 1 : 0
+        );
+    } else {
+        grid = Array(cols).fill(0);
+        grid[Math.floor(cols / 2)] = 1;
+    }
+
+    draw();
+}
+
+function applyRule(left, center, right, rule) {
+    const index = (left << 2) | (center << 1) | right;
+    return (rule >> index) & 1;
+}
+
+function evolve(state, step) {
+    const next = Array(cols).fill(0);
+
+    const a = getRule(ruleA);
+    const b = getRule(ruleB);
+    const c = getRule(ruleC);
+
+    const interval = getInterval();
+
+    // Increase spacing once per interval generations.
+    const increment = Math.floor(step / interval);
+
+    const sa = getSpacing(spacingA) + increment;
+    const sb = getSpacing(spacingB) + increment;
+
+    for (let x = 0; x < cols; x++) {
+        const left = state[(x - 1 + cols) % cols];
+        const center = state[x];
+        const right = state[(x + 1) % cols];
+
+        let rule;
+
+        // Rule A has priority at overlapping positions.
+        if (x % sa === 0) {
+            rule = a;
+        } else if (x % sb === 0) {
+            rule = b;
+        } else {
+            rule = c;
+        }
+
+        next[x] = applyRule(left, center, right, rule);
+    }
+
+    return next;
+}
+
+function draw() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, cols, rows);
+
+    let state = grid.slice();
+
+    const interval = getInterval();
+    const baseA = getSpacing(spacingA);
+    const baseB = getSpacing(spacingB);
+
+    for (let y = 0; y < rows; y++) {
+        // Draw current generation.
+        for (let x = 0; x < cols; x++) {
+            if (state[x]) {
+                ctx.fillStyle = "#fff";
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+
+        // Evolve into the next generation.
+        state = evolve(state, y);
+    }
+
+    const finalIncrement = Math.floor((rows - 1) / interval);
+
+    info.textContent =
+        `RULES: ${getRule(ruleA)} / ${getRule(ruleB)} / ${getRule(ruleC)} | ` +
+        `SPACING A: ${baseA} → ${baseA + finalIncrement} | ` +
+        `SPACING B: ${baseB} → ${baseB + finalIncrement} | ` +
+        `STEP INTERVAL: ${interval} | ` +
+        `INITIAL: ${randomInitial ? "RANDOM" : "SINGLE CELL"}`;
+}
+
+document.getElementById("randomRules").onclick = () => {
+    ruleA.value = Math.floor(Math.random() * 256);
+    ruleB.value = Math.floor(Math.random() * 256);
+    ruleC.value = Math.floor(Math.random() * 256);
+
+    draw();
+};
+
+document.getElementById("randomize").onclick = () => {
+    randomInitial = true;
+
+    grid = Array.from(
+        { length: cols },
+        () => Math.random() < 0.5 ? 1 : 0
+    );
+
+    draw();
+};
+
+document.getElementById("reset").onclick = () => {
+    randomInitial = false;
+    setup();
+};
+
+[ruleA, ruleB, ruleC].forEach(input => {
+    input.addEventListener("change", () => {
+        input.value = getRule(input);
+        draw();
+    });
+});
+
+[spacingA, spacingB].forEach(input => {
+    input.addEventListener("change", () => {
+        input.value = getSpacing(input);
+        draw();
+    });
+});
+
+stepInterval.addEventListener("change", () => {
+    stepInterval.value = getInterval();
+    draw();
+});
+
+cellSize.addEventListener("input", setup);
+
+window.addEventListener("resize", setup);
+
+setup();
+</script>
+
+</body>
+</html>
