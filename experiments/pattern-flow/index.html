@@ -116,6 +116,7 @@ canvas {
 
     <button id="randomRules">Randomize Rules</button>
     <button id="randomize">Randomize Initial Line</button>
+    <button id="animate">Animate</button>
     <button id="reset">Reset</button>
 
 </div>
@@ -143,6 +144,24 @@ let grid = [];
 let cols = 0;
 let rows = 0;
 let randomInitial = false;
+let animationTimer = null;
+let animationState = null;
+let animationStep = 0;
+
+const filteredRules = new Set([
+    0, 8, 32, 40, 64, 72, 96, 104,
+    128, 136, 160, 168, 192, 200, 224, 232
+]);
+
+function randomRule() {
+    let rule;
+
+    do {
+        rule = Math.floor(Math.random() * 256);
+    } while (filteredRules.has(rule));
+
+    return rule;
+}
 
 function clampInt(input, min, max) {
     const value = Math.floor(Number(input.value));
@@ -165,7 +184,18 @@ function getInterval() {
     return clampInt(stepInterval, 1, 1000000);
 }
 
+function stopAnimation() {
+    if (animationTimer !== null) {
+        clearInterval(animationTimer);
+        animationTimer = null;
+    }
+
+    document.getElementById("animate").textContent = "Animate";
+}
+
 function setup() {
+    stopAnimation();
+
     const size = Number(cellSize.value);
 
     cols = Math.max(1, Math.floor(canvas.clientWidth / size));
@@ -230,6 +260,8 @@ function evolve(state, step) {
 }
 
 function draw() {
+    stopAnimation();
+
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, cols, rows);
 
@@ -262,10 +294,44 @@ function draw() {
         `INITIAL: ${randomInitial ? "RANDOM" : "SINGLE CELL"}`;
 }
 
+function drawAnimatedRow() {
+    ctx.drawImage(canvas, 0, -1);
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, rows - 1, cols, 1);
+
+    for (let x = 0; x < cols; x++) {
+        if (animationState[x]) {
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(x, rows - 1, 1, 1);
+        }
+    }
+
+    animationState = evolve(animationState, animationStep);
+    animationStep++;
+}
+
+document.getElementById("animate").onclick = () => {
+    if (animationTimer !== null) {
+        stopAnimation();
+        return;
+    }
+
+    // Continue from the generation immediately after the currently drawn scene.
+    animationState = grid.slice();
+    for (let y = 0; y < rows; y++) {
+        animationState = evolve(animationState, y);
+    }
+
+    animationStep = rows;
+    animationTimer = setInterval(drawAnimatedRow, 50);
+    document.getElementById("animate").textContent = "Stop";
+};
+
 document.getElementById("randomRules").onclick = () => {
-    ruleA.value = Math.floor(Math.random() * 256);
-    ruleB.value = Math.floor(Math.random() * 256);
-    ruleC.value = Math.floor(Math.random() * 256);
+    ruleA.value = randomRule();
+    ruleB.value = randomRule();
+    ruleC.value = randomRule();
 
     draw();
 };
