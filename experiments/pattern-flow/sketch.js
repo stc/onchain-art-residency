@@ -16,7 +16,7 @@ let grid = [];
 let cols = 0;
 let rows = 0;
 let panelBoundaries = [0, 0, 0, 0];
-let randomInitial = false;
+let randomInitial = true;
 let animationTimer = null;
 let animationPanels = [];
 let animationStep = 0;
@@ -76,6 +76,13 @@ function randomState(width) {
     );
 }
 
+function randomRestartAfter() {
+    return MIN_RANDOM_RESTART_MOVEMENTS + Math.floor(
+        Math.random() *
+        (MAX_RANDOM_RESTART_MOVEMENTS - MIN_RANDOM_RESTART_MOVEMENTS + 1)
+    );
+}
+
 function stopAnimation() {
     if (animationTimer !== null) {
         clearInterval(animationTimer);
@@ -100,10 +107,7 @@ function setup() {
     canvas.height = rows;
 
     if (randomInitial) {
-        grid = Array.from(
-            { length: cols },
-            () => Math.random() < 0.5 ? 1 : 0
-        );
+        grid = randomState(cols);
     } else {
         grid = Array(cols).fill(0);
         grid[Math.floor(cols / 2)] = 1;
@@ -126,7 +130,6 @@ function evolve(state, step, width = cols) {
 
     const interval = getInterval();
 
-    // Increase spacing once per interval generations.
     const increment = Math.floor(step / interval);
 
     const sa = getSpacing(spacingA) + increment;
@@ -139,7 +142,6 @@ function evolve(state, step, width = cols) {
 
         let rule;
 
-        // Rule A has priority at overlapping positions.
         if (x % sa === 0) {
             rule = a;
         } else if (x % sb === 0) {
@@ -167,7 +169,6 @@ function draw() {
     const baseB = getSpacing(spacingB);
 
     for (let y = 0; y < rows; y++) {
-        // Draw current generation.
         for (let x = 0; x < cols; x++) {
             if (state[x]) {
                 ctx.fillStyle = "#fff";
@@ -175,7 +176,6 @@ function draw() {
             }
         }
 
-        // Evolve into the next generation.
         state = evolve(state, y);
     }
 
@@ -268,12 +268,7 @@ function drawAnimatedRow() {
             if (panelState.movements >= panelState.restartAfter) {
                 panelState.state = randomState(width);
                 panelState.movements = 0;
-                panelState.restartAfter = MIN_RANDOM_RESTART_MOVEMENTS +
-                    Math.floor(
-                        Math.random() *
-                        (MAX_RANDOM_RESTART_MOVEMENTS -
-                            MIN_RANDOM_RESTART_MOVEMENTS + 1)
-                    );
+                panelState.restartAfter = randomRestartAfter();
             }
         }
     }
@@ -285,7 +280,6 @@ document.getElementById("animate").onclick = () => {
         return;
     }
 
-    // Continue from the generation immediately after the currently drawn scene.
     let state = grid.slice();
     for (let y = 0; y < rows; y++) {
         state = evolve(state, y);
@@ -301,13 +295,7 @@ document.getElementById("animate").onclick = () => {
             step: animationStep,
             progress: 0,
             movements: 0,
-            restartAfter: MIN_RANDOM_RESTART_MOVEMENTS +
-                Math.floor(
-                    Math.random() *
-                    (MAX_RANDOM_RESTART_MOVEMENTS -
-                        MIN_RANDOM_RESTART_MOVEMENTS + 1)
-                ),
-            // Different base speeds make the three panels visibly distinct.
+            restartAfter: randomRestartAfter(),
             speed: BASE_SPEED + panel * SPEED_INCREMENT,
             cycleInterval: MIN_ANIMATION_DURATION +
                 Math.random() *
@@ -333,10 +321,7 @@ document.getElementById("randomRules").onclick = () => {
 document.getElementById("randomize").onclick = () => {
     randomInitial = true;
 
-    grid = Array.from(
-        { length: cols },
-        () => Math.random() < 0.5 ? 1 : 0
-    );
+    grid = randomState(cols);
 
     draw();
 };
