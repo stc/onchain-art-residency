@@ -24,10 +24,10 @@ let animationTime = 0;
 
 const STOP_DURATION = 0.4;
 const RESTART_DURATION = 0.02;
-const MIN_PAUSE_DURATION = 1;
-const MAX_PAUSE_DURATION = 10;
-const MIN_ANIMATION_DURATION = 1;
-const MAX_ANIMATION_DURATION = 3;
+const MIN_PAUSE_DURATION = 3;
+const MAX_PAUSE_DURATION = 15;
+const MIN_ANIMATION_DURATION = 0.6;
+const MAX_ANIMATION_DURATION = 2;
 const MIN_RANDOM_RESTART_MOVEMENTS = 10;
 const MAX_RANDOM_RESTART_MOVEMENTS = 200;
 const BASE_SPEED = 16;
@@ -267,6 +267,7 @@ function drawAnimatedRow() {
 
             if (panelState.movements >= panelState.restartAfter) {
                 panelState.state = randomState(width);
+                panelState.step = 0;
                 panelState.movements = 0;
                 panelState.restartAfter = randomRestartAfter();
             }
@@ -296,7 +297,7 @@ document.getElementById("animate").onclick = () => {
             progress: 0,
             movements: 0,
             restartAfter: randomRestartAfter(),
-            speed: BASE_SPEED + panel * SPEED_INCREMENT,
+            speed: BASE_SPEED + Math.random() * SPEED_INCREMENT,
             cycleInterval: MIN_ANIMATION_DURATION +
                 Math.random() *
                 (MAX_ANIMATION_DURATION - MIN_ANIMATION_DURATION),
