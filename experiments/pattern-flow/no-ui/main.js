@@ -1,4 +1,4 @@
-const CURATED_RULES = [
+/*const CURATED_RULES = [
     1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21,
     22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 37, 38, 39, 41,
     42, 43, 45, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
@@ -6,18 +6,28 @@ const CURATED_RULES = [
     89, 90, 91, 92, 93, 94, 95, 97, 102, 103, 105, 107, 109, 110, 111,
     122, 123, 124, 125, 126, 129, 131, 137, 146, 147, 151, 153, 161, 165,
     169, 173, 181, 182, 184, 193, 195, 210, 213, 225, 226, 229
+];*/
+
+const CURATED_RULES = [
+    1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 21,
+    23, 24, 25, 26, 27, 28, 29, 31, 33, 34, 35, 37, 38, 39, 41,
+    42, 43, 45, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 62,
+    63, 65, 67, 70, 71, 73, 75, 76, 77, 78, 79, 82, 83, 84, 85, 86, 87,
+    89, 91, 92, 93, 94, 95, 97, 103, 105, 107, 109, 110, 111,
+    123, 124, 125, 131, 137, 147, 151, 153, 165,
+    169, 173, 181, 182, 184, 210, 213, 225, 226, 229
 ];
 
 function curatedRule() {
     return CURATED_RULES[Math.floor(Math.random() * CURATED_RULES.length)];
 }
 
-function randomInterval() {
+function randomInterval(min, max) {
     const normalized = -Math.log(
         1 - Math.random() * (1 - Math.exp(-4))
     ) / 4;
 
-    return 10 + Math.floor(normalized * 31);
+    return min + Math.floor(normalized * (max - min + 1));
 }
 
 const RULE_A = curatedRule();
@@ -25,7 +35,7 @@ const RULE_B = curatedRule();
 const RULE_C = curatedRule();
 const SPACING_A = 2;
 const SPACING_B = 6;
-const STEP_INTERVAL = 10;//randomInterval();
+const STEP_INTERVAL = randomInterval(2, 20);
 const CELL_SIZE = 4;
 const RANDOM_INITIAL = true;
 
@@ -40,6 +50,8 @@ let animationTimer = null;
 let animationPanels = [];
 let animationStep = 0;
 let animationTime = 0;
+let panelsWereStopped = false;
+let audioContext;
 
 const STOP_DURATION = 0.4;
 const RESTART_DURATION = 0.02;
@@ -47,10 +59,33 @@ const MIN_PAUSE_DURATION = 3;
 const MAX_PAUSE_DURATION = 15;
 const MIN_ANIMATION_DURATION = 0.6;
 const MAX_ANIMATION_DURATION = 2;
-const MIN_RANDOM_RESTART_MOVEMENTS = 10;
-const MAX_RANDOM_RESTART_MOVEMENTS = 200;
+const MIN_RANDOM_RESTART_MOVEMENTS = 500;
+const MAX_RANDOM_RESTART_MOVEMENTS = 2000;
 const BASE_SPEED = 16;
 const SPEED_INCREMENT = 50;
+
+function enableAudio() {
+    audioContext ||= new AudioContext();
+    audioContext.resume();
+}
+
+function playTone(panelIndex) {
+    if (!audioContext || audioContext.state !== "running") return;
+
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = 4800 + (panelIndex % 8) * 1300;
+    gain.gain.setValueAtTime(0.012 + (panelIndex % 8) * 0.004, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.025);
+}
+
+window.addEventListener("pointerdown", enableAudio, { once: true });
 
 function clampInt(value, min, max) {
     return Math.max(min, Math.min(max, Number.isFinite(value) ? Math.floor(value) : min));
@@ -73,6 +108,24 @@ function randomState(width) {
         { length: width },
         () => Math.random() < 0.5 ? 1 : 0
     );
+}
+
+function addRandomLivingCells(state) {
+    if (state.length === 0) return;
+
+    const cellCount = Math.min(
+        state.length,
+        1 + Math.floor(Math.random() * 10)
+    );
+    const cells = new Set();
+
+    while (cells.size < cellCount) {
+        cells.add(Math.floor(Math.random() * state.length));
+    }
+
+    cells.forEach(index => {
+        state[index] = 1;
+    });
 }
 
 function randomRestartAfter() {
@@ -221,6 +274,7 @@ function setupPanelBounds() {
 function drawAnimatedRow() {
     const elapsed = 0.05;
     animationTime += elapsed;
+    let allPanelsStopped = true;
 
     for (let panel = 0; panel < 3; panel++) {
         const panelState = animationPanels[panel];
@@ -247,6 +301,10 @@ function drawAnimatedRow() {
             }
         }
 
+        if (speed > 0) {
+            allPanelsStopped = false;
+        }
+
         panelState.progress += speed * elapsed;
 
         const { start, width } = getPanelBounds(panel);
@@ -269,15 +327,24 @@ function drawAnimatedRow() {
             panelState.state = evolve(panelState.state, panelState.step, width);
             panelState.step++;
             panelState.movements++;
+            playTone(panel);
 
             if (panelState.movements >= panelState.restartAfter) {
-                panelState.state = randomState(width);
+                addRandomLivingCells(panelState.state);
                 panelState.step = 0;
                 panelState.movements = 0;
                 panelState.restartAfter = randomRestartAfter();
             }
         }
     }
+
+    if (allPanelsStopped && !panelsWereStopped && Math.random() < 0.35) {
+        setupPanelBounds();
+        stopAnimation();
+        startAnimation();
+    }
+
+    panelsWereStopped = allPanelsStopped;
 }
 
 function startAnimation() {
