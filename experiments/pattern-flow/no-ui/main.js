@@ -36,7 +36,7 @@ const RULE_C = curatedRule();
 const SPACING_A = 2;
 const SPACING_B = 6;
 const STEP_INTERVAL = randomInterval(2, 20);
-const CELL_SIZE = 4;
+const CELL_SIZE = 1;
 const RANDOM_INITIAL = true;
 
 const canvas = document.getElementById("canvas");
