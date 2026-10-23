@@ -33,19 +33,11 @@ const MAX_RANDOM_RESTART_MOVEMENTS = 200;
 const BASE_SPEED = 16;
 const SPEED_INCREMENT = 50;
 
-const filteredRules = new Set([
-    0, 8, 32, 40, 64, 72, 96, 104,
-    128, 136, 160, 168, 192, 200, 224, 232
-]);
+const curatedRules = [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 37, 38, 39, 41, 42, 43, 45, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 67, 70, 71, 73, 75, 76, 77, 78, 79, 82, 83, 84, 85, 86, 87, 89, 90, 91, 92, 93, 94, 95, 97, 102, 103, 105, 107, 109, 110, 111, 122, 123, 124, 125, 126, 129, 131, 137, 146, 147, 151, 153, 161, 165, 169, 173, 181, 182, 184, 193, 195, 210, 213, 225, 226, 229];
+       
 
 function randomRule() {
-    let rule;
-
-    do {
-        rule = Math.floor(Math.random() * 256);
-    } while (filteredRules.has(rule));
-
-    return rule;
+    return curatedRules[Math.floor(Math.random() * curatedRules.length)];
 }
 
 function clampInt(input, min, max) {
