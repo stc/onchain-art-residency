@@ -1,0 +1,35 @@
+DITHER WAVES
+Begin with an empty rectangular field.
+Imagine two invisible sine waves passing through the field.
+Give each wave:
+- a frequency
+- a direction
+- an intensity
+Rotate the coordinate space of each wave independently.
+At every position, combine their brightness:
+- darkness remains dark
+- light from either wave increases the brightness
+- overlapping light becomes brighter
+Do not display this continuous field.
+Divide the final image into four horizontal bands of equal height.
+Give each band a different resolution:
+1. Band 1: sample every 2 × 2 pixels  
+2. Band 2: sample every 4 × 4 pixels  
+3. Band 3: sample every 8 × 8 pixels  
+4. Band 4: sample every 16 × 16 pixels
+For each band:
+1. Place a grid of square sampling areas over it.
+2. Look at the center of each square.
+3. Read the combined brightness at that position.
+4. Fill the entire square with white if the brightness is above the midpoint.
+5. Otherwise, fill the entire square with black.
+After filling each square, compare the original brightness with the black-or-white result.
+Pass the difference forward:
+- seven sixteenths to the square on the right
+- three sixteenths to the lower-left square
+- five sixteenths to the square below
+- one sixteenth to the lower-right square
+Continue from left to right and from top to bottom.
+When crossing into a new band, discard the previous grid and begin again with the new square size.
+The image should become progressively coarser from one band to the next, while all four bands remain part of the same combined wave field.
+Show only the resulting black-and-white image.
