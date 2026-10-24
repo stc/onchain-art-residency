@@ -8,7 +8,7 @@ const CURATED_RULES = [
     169, 173, 181, 182, 184, 210, 213, 225, 226, 229
 ];
 
-let randomSeed = Math.floor(Math.random()*9456782768768768) //0x4d595765765f4;
+let randomSeed = Math.floor(Math.random()*9456782768768768);
 
 function random() {
     randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0;
@@ -98,10 +98,8 @@ function playRowTone(stepDelay, direction) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     const speed = 1000 / stepDelay;
-    //const directionOffset = direction === "UP" ? 180 : 0;
-
     oscillator.type = "sine";
-    oscillator.frequency.value = 1000 + speed * 40; //directionOffset;
+    oscillator.frequency.value = 1000 + speed * 40;
     gain.gain.setValueAtTime(0.012, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
     oscillator.connect(gain);
