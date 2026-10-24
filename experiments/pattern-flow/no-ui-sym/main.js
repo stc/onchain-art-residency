@@ -25,13 +25,14 @@ const SPACING_DOWN = 3;
 const SPACING_UP = 3;
 const DOWN_CELL_SIZE = 1;
 const UP_CELL_SIZE = 1;
+const CELL_SIZE_GROWTH_INTERVAL = 10;
 const RANDOM_INITIAL = true;
 const STEP_INTERVAL_DOWN = randomInterval(2, 20);
 const STEP_INTERVAL_UP = randomInterval(2, 20);
-const MIN_STEP_DELAY_DOWN = 1;
-const MAX_STEP_DELAY_DOWN = 1;
-const MIN_STEP_DELAY_UP = 50;
-const MAX_STEP_DELAY_UP = 50;
+const MIN_STEP_DELAY_DOWN = 4;
+const MAX_STEP_DELAY_DOWN = 5;
+const MIN_STEP_DELAY_UP = 10;
+const MAX_STEP_DELAY_UP = 11;
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
@@ -75,6 +76,10 @@ function randomState(width) {
 
 function randomStepDelay(min, max) {
     return min + Math.random() * (max - min);
+}
+
+function getCellSize(step, baseSize) {
+    return baseSize + Math.floor(step / CELL_SIZE_GROWTH_INTERVAL);
 }
 
 function setup() {
@@ -155,10 +160,10 @@ function resetAnimation() {
             SPACING_DOWN,
             STEP_INTERVAL_DOWN,
         );
-        drawState(
-            previewDownState,
-            horizon + (row + 1) * DOWN_CELL_SIZE,
-            DOWN_CELL_SIZE,
+            drawState(
+                previewDownState,
+                horizon + (row + 1) * DOWN_CELL_SIZE,
+                getCellSize(row + 1, DOWN_CELL_SIZE),
         );
     }
 
@@ -177,7 +182,7 @@ function resetAnimation() {
             drawState(
                 previewUpState,
                 horizon - (row + 1) * UP_CELL_SIZE,
-                UP_CELL_SIZE,
+                getCellSize(row + 1, UP_CELL_SIZE),
             );
         }
 
@@ -229,7 +234,7 @@ function animate(time) {
         drawState(
             upwardState,
             horizon - upwardRow * UP_CELL_SIZE,
-            UP_CELL_SIZE,
+            getCellSize(upwardRow, UP_CELL_SIZE),
             true,
         );
     }
@@ -249,7 +254,7 @@ function animate(time) {
         drawState(
             downwardState,
             horizon + downwardRow * DOWN_CELL_SIZE,
-            DOWN_CELL_SIZE,
+            getCellSize(downwardRow, DOWN_CELL_SIZE),
             true,
         );
     }
