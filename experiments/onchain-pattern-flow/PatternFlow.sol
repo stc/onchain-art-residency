@@ -68,18 +68,18 @@ contract PatternFlow is ERC721, ERC2981, Ownable {
         }
 
         stateSeed = nextRandom(stateSeed);
-        uint256 ruleA_DOWN = stateSeed % 256;
+        uint256 ruleA_DOWN = curatedRule(stateSeed);
         stateSeed = nextRandom(stateSeed);
-        uint256 ruleB_DOWN = stateSeed % 256;
+        uint256 ruleB_DOWN = curatedRule(stateSeed);
         stateSeed = nextRandom(stateSeed);
-        uint256 ruleA_UP = stateSeed % 256;
+        uint256 ruleA_UP = curatedRule(stateSeed);
         stateSeed = nextRandom(stateSeed);
-        uint256 ruleB_UP = stateSeed % 256;
+        uint256 ruleB_UP = curatedRule(stateSeed);
 
         stateSeed = nextRandom(stateSeed);
-        uint256 interval_DOWN = 2 + (stateSeed % 19);
+        uint256 interval_DOWN = 2 + (stateSeed * 19) / RANDOM_MODULUS;
         stateSeed = nextRandom(stateSeed);
-        uint256 interval_UP = 2 + (stateSeed % 19);
+        uint256 interval_UP = 2 + (stateSeed * 19) / RANDOM_MODULUS;
         uint256 state_DOWN = state;
         uint256 state_UP = state;
         string memory svg = string.concat(
@@ -179,6 +179,23 @@ contract PatternFlow is ERC721, ERC2981, Ownable {
         );
 
         return string.concat('data:application/json;base64,', base64(bytes(json)));
+    }
+
+    function generateSource(uint256 tokenId) public pure returns (string memory) {
+        return string.concat(
+            'const TOKEN_ID=',
+            toString(tokenId),
+            ';let seed=TOKEN_ID>>>0;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}function line(n){return Array.from({length:n},()=>rnd()<.5?1:0)}function step(a,k,w,A,B,I){let z=3+Math.floor(k/I);return a.map((_,x)=>{let p=(a[(x+w-1)%w]<<2)|(a[x]<<1)|a[(x+1)%w];return ((x%z?B:A)>>p)&1})}const CURATED=[1,2,3,5,6,7,9,10,11,13,14,15,16,17,19,20,21,23,24,25,26,27,28,29,31,33,34,35,37,38,39,41,42,43,45,49,50,51,52,53,54,55,56,57,58,59,61,62,63,65,67,70,71,73,75,76,77,78,79,82,83,84,85,86,87,89,91,92,93,94,95,97,103,105,107,109,110,111,123,124,125,131,137,147,151,153,165,169,173,181,182,184,210,213,225,226,229];const INITIAL=line(16),RULE_A_DOWN=CURATED[Math.floor(rnd()*CURATED.length)],RULE_B_DOWN=CURATED[Math.floor(rnd()*CURATED.length)],RULE_A_UP=CURATED[Math.floor(rnd()*CURATED.length)],RULE_B_UP=CURATED[Math.floor(rnd()*CURATED.length)],INTERVAL_DOWN=2+Math.floor(rnd()*19),INTERVAL_UP=2+Math.floor(rnd()*19),DELAY_DOWN=4+rnd(),DELAY_UP=10+rnd();const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");let audio;function enableAudio(){audio||=new AudioContext();audio.resume()}addEventListener("pointerdown",enableAudio,{once:true});function tone(delay){if(!audio||audio.state!=="running")return;let now=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=1000+(1000/delay)*40;g.gain.setValueAtTime(.012,now);g.gain.exponentialRampToValueAtTime(.001,now+.025);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+.025)}',
+            'function draw(state,y,size,overwrite){if(overwrite){ctx.fillStyle="#000";ctx.fillRect(0,y,state.length*size,size)}ctx.fillStyle="#fff";state.forEach((v,x)=>v&&ctx.fillRect(x*size,y,size,size))}function cellSize(step){return 1+Math.floor(step/10)}',
+            'let up,down,rowUp,rowDown,timeUp,timeDown,last,restartAt=0,first=true;function reset(){let state=Array.from({length:canvas.width},(_,x)=>INITIAL[x%16]),h=Math.floor(canvas.height/2),choice=first?2:Math.floor(rnd()*3);first=false;up=state.slice();down=state.slice();rowUp=choice===1?Math.floor(h):0;rowDown=choice===0?Math.floor(canvas.height-h-1):0;timeUp=timeDown=0;restartAt=0;draw(state,h,1,true)}function resize(){canvas.width=innerWidth;canvas.height=innerHeight;reset()}function animate(now){let elapsed=now-last;last=now;timeUp+=elapsed;timeDown+=elapsed;let h=Math.floor(canvas.height/2);if(rowUp<h&&timeUp>=DELAY_UP){timeUp=0;up=step(up,rowUp,canvas.width,RULE_A_UP,RULE_B_UP,INTERVAL_UP);rowUp++;draw(up,h-rowUp,cellSize(rowUp),true);tone(DELAY_UP)}if(rowDown<canvas.height-h-1&&timeDown>=DELAY_DOWN){timeDown=0;down=step(down,rowDown,canvas.width,RULE_A_DOWN,RULE_B_DOWN,INTERVAL_DOWN);rowDown++;draw(down,h+rowDown,cellSize(rowDown),true);tone(DELAY_DOWN)}if(rowUp>=h&&rowDown>=canvas.height-h-1){if(!restartAt)restartAt=now+2000+rnd()*3000;if(now>=restartAt)reset()}requestAnimationFrame(animate)}addEventListener("resize",resize);resize();last=performance.now();requestAnimationFrame(animate);'
+        );
+    }
+
+    bytes private constant CURATED_RULES = hex"010203050607090a0b0d0e0f10111314151718191a1b1c1d1f212223252627292a2b2d3132333435363738393a3b3d3e3f41434647494b4c4d4e4f525354555657595b5c5d5e5f6167696b6d6e6f7b7c7d8389939799a5a9adb5b6b8d2d5e1e2e5";
+
+    function curatedRule(uint256 value) internal pure returns (uint256) {
+        uint256 index = (value * CURATED_RULES.length) / RANDOM_MODULUS;
+        return uint8(CURATED_RULES[index]);
     }
 
     function nextRandom(uint256 state) internal pure returns (uint256) {
