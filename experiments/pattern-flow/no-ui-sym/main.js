@@ -53,7 +53,6 @@ let stepDelay_DOWN;
 let stepDelay_UP;
 let hasInitialGrid = false;
 let restartAt = null;
-let staticPreview;
 
 function clampInt(value, min, max) {
     return Math.max(min, Math.min(max, Number.isFinite(value) ? Math.floor(value) : min));
@@ -93,66 +92,6 @@ function randomGenerationDirection() {
     return "BOTH";
 }
 
-function generateStaticPreview(size = 32) {
-    const preview = document.createElement("canvas");
-    const previewCtx = preview.getContext("2d");
-    preview.width = size;
-    preview.height = size;
-    previewCtx.fillStyle = "#000";
-    previewCtx.fillRect(0, 0, size, size);
-
-    const horizon = Math.floor(size / 2);
-    let state_DOWN = randomState(size);
-    let state_UP = state_DOWN.slice();
-
-    previewCtx.fillStyle = "#fff";
-    for (let x = 0; x < size; x++) {
-        if (state_DOWN[x]) previewCtx.fillRect(x, horizon, 1, 1);
-    }
-
-    for (let row = 0; row < size - horizon - 1; row++) {
-        state_DOWN = evolve(
-            state_DOWN,
-            row,
-            size,
-            RULE_A_DOWN,
-            RULE_B_DOWN,
-            SPACING_DOWN,
-            STEP_INTERVAL_DOWN,
-        );
-        previewCtx.fillStyle = "#fff";
-        for (let x = 0; x < size; x++) {
-            if (state_DOWN[x]) {
-                previewCtx.fillRect(x, horizon + row + 1, 1, 1);
-            }
-        }
-    }
-
-    for (let row = 0; row < horizon; row++) {
-        state_UP = evolve(
-            state_UP,
-            row,
-            size,
-            RULE_A_UP,
-            RULE_B_UP,
-            SPACING_UP,
-            STEP_INTERVAL_UP,
-        );
-        previewCtx.fillStyle = "#fff";
-        for (let x = 0; x < size; x++) {
-            if (state_UP[x]) {
-                previewCtx.fillRect(x, horizon - row - 1, 1, 1);
-            }
-        }
-    }
-
-    return preview;
-}
-
-function drawStaticPreview() {
-    ctx.drawImage(staticPreview, 0, 0);
-}
-
 function getCellSize(step, baseSize) {
     return baseSize + Math.floor(step / CELL_SIZE_GROWTH_INTERVAL);
 }
@@ -168,7 +107,6 @@ function setup() {
 
     cols = Math.max(1, Math.floor(pixelWidth / DOWN_CELL_SIZE));
     hasInitialGrid = false;
-    staticPreview = generateStaticPreview();
 
     resetAnimation();
 }
@@ -200,6 +138,39 @@ function evolve(state, step, width, ruleA, ruleB, spacing, interval) {
     }
     return next;
 }
+
+function generatePseudocode() {
+    return [
+        "SET the downward rules to",
+        `  ${RULE_A_DOWN} and ${RULE_B_DOWN}`,
+        "SET the upward rules to",
+        `  ${RULE_A_UP} and ${RULE_B_UP}`,
+        `USE spacing ${SPACING_DOWN} downward and ${SPACING_UP} upward`,
+        `INCREASE the cell size after every ${CELL_SIZE_GROWTH_INTERVAL} steps`,
+        `INCREASE downward spacing every ${STEP_INTERVAL_DOWN} steps`,
+        `INCREASE upward spacing every ${STEP_INTERVAL_UP} steps`,
+        "",
+        "TO CREATE THE NEXT LINE:",
+        "  Look at the cell and its two neighbors.",
+        "  Use rule A at positions that match the current spacing.",
+        "  Use rule B at all other positions.",
+        "  Apply the selected rule to create the next line.",
+        "",
+        "AT THE START:",
+        "  Create a random line across the center of the canvas.",
+        "  Evolve new lines both upward and downward.",
+        "",
+        "WHEN BOTH EDGES HAVE BEEN REACHED:",
+        "  Wait for a random delay between 2 and 5 seconds.",
+        "  Create a new random center line.",
+        "  Choose one direction with equal probability:",
+        "    UP only, DOWN only, or BOTH directions.",
+        "  Use independent random delays for upward and downward steps.",
+        "  Overwrite each new line's black and white pixels.",
+    ].join("\n");
+}
+
+window.generatePseudocode = generatePseudocode;
 
 function resetAnimation() {
     restartAt = null;
@@ -289,7 +260,6 @@ function resetAnimation() {
     downwardTime = 0;
 
     drawState(grid, horizon, DOWN_CELL_SIZE, true);
-    drawStaticPreview();
     previousTime = performance.now();
     animationFrame = requestAnimationFrame(animate);
 }
@@ -346,8 +316,6 @@ function animate(time) {
         );
     }
 
-    drawStaticPreview();
-
     if (upwardRow >= upwardRows && downwardRow >= downwardRows) {
         if (restartAt === null) {
             restartAt = time + randomRestartDelay();
@@ -386,3 +354,4 @@ function drawState(state, pixelY, cellSize, overwrite = false) {
 
 window.addEventListener("resize", setup);
 setup();
+console.log(generatePseudocode())
