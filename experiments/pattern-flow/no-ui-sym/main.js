@@ -53,6 +53,7 @@ let stepDelay_DOWN;
 let stepDelay_UP;
 let hasInitialGrid = false;
 let restartAt = null;
+let staticPreview;
 
 function clampInt(value, min, max) {
     return Math.max(min, Math.min(max, Number.isFinite(value) ? Math.floor(value) : min));
@@ -85,6 +86,73 @@ function randomRestartDelay() {
     return randomStepDelay(MIN_RESTART_DELAY, MAX_RESTART_DELAY);
 }
 
+function randomGenerationDirection() {
+    const roll = Math.random();
+    if (roll < 1 / 3) return "UP";
+    if (roll < 2 / 3) return "DOWN";
+    return "BOTH";
+}
+
+function generateStaticPreview(size = 32) {
+    const preview = document.createElement("canvas");
+    const previewCtx = preview.getContext("2d");
+    preview.width = size;
+    preview.height = size;
+    previewCtx.fillStyle = "#000";
+    previewCtx.fillRect(0, 0, size, size);
+
+    const horizon = Math.floor(size / 2);
+    let state_DOWN = randomState(size);
+    let state_UP = state_DOWN.slice();
+
+    previewCtx.fillStyle = "#fff";
+    for (let x = 0; x < size; x++) {
+        if (state_DOWN[x]) previewCtx.fillRect(x, horizon, 1, 1);
+    }
+
+    for (let row = 0; row < size - horizon - 1; row++) {
+        state_DOWN = evolve(
+            state_DOWN,
+            row,
+            size,
+            RULE_A_DOWN,
+            RULE_B_DOWN,
+            SPACING_DOWN,
+            STEP_INTERVAL_DOWN,
+        );
+        previewCtx.fillStyle = "#fff";
+        for (let x = 0; x < size; x++) {
+            if (state_DOWN[x]) {
+                previewCtx.fillRect(x, horizon + row + 1, 1, 1);
+            }
+        }
+    }
+
+    for (let row = 0; row < horizon; row++) {
+        state_UP = evolve(
+            state_UP,
+            row,
+            size,
+            RULE_A_UP,
+            RULE_B_UP,
+            SPACING_UP,
+            STEP_INTERVAL_UP,
+        );
+        previewCtx.fillStyle = "#fff";
+        for (let x = 0; x < size; x++) {
+            if (state_UP[x]) {
+                previewCtx.fillRect(x, horizon - row - 1, 1, 1);
+            }
+        }
+    }
+
+    return preview;
+}
+
+function drawStaticPreview() {
+    ctx.drawImage(staticPreview, 0, 0);
+}
+
 function getCellSize(step, baseSize) {
     return baseSize + Math.floor(step / CELL_SIZE_GROWTH_INTERVAL);
 }
@@ -100,6 +168,7 @@ function setup() {
 
     cols = Math.max(1, Math.floor(pixelWidth / DOWN_CELL_SIZE));
     hasInitialGrid = false;
+    staticPreview = generateStaticPreview();
 
     resetAnimation();
 }
@@ -150,8 +219,9 @@ function resetAnimation() {
     if (!RANDOM_INITIAL) grid[Math.floor(cols / 2)] = 1;
 
     const horizon = Math.floor(canvas.height / 2);
+    const initialGeneration = !hasInitialGrid;
 
-    if (!hasInitialGrid) {
+    if (initialGeneration) {
         drawState(grid, horizon, DOWN_CELL_SIZE);
 
     let previewDownState = grid.slice();
@@ -197,7 +267,6 @@ function resetAnimation() {
         hasInitialGrid = true;
     }
 
-    // Start the animated evolution from a new line over the completed preview.
     grid = RANDOM_INITIAL
         ? randomState(cols)
         : Array(cols).fill(0);
@@ -205,12 +274,22 @@ function resetAnimation() {
 
     downwardState = grid.slice();
     upwardState = grid.slice();
-    upwardRow = 0;
-    downwardRow = 0;
+    const upwardRows = Math.floor(horizon / UP_CELL_SIZE);
+    const downwardRows = Math.floor(
+        (canvas.height - horizon - DOWN_CELL_SIZE) / DOWN_CELL_SIZE
+    );
+    const generationDirection = initialGeneration
+        ? "BOTH"
+        : randomGenerationDirection();
+    const generate_UP = generationDirection === "UP" || generationDirection === "BOTH";
+    const generate_DOWN = generationDirection === "DOWN" || generationDirection === "BOTH";
+    upwardRow = generate_UP ? 0 : upwardRows;
+    downwardRow = generate_DOWN ? 0 : downwardRows;
     upwardTime = 0;
     downwardTime = 0;
 
     drawState(grid, horizon, DOWN_CELL_SIZE, true);
+    drawStaticPreview();
     previousTime = performance.now();
     animationFrame = requestAnimationFrame(animate);
 }
@@ -266,6 +345,8 @@ function animate(time) {
             true,
         );
     }
+
+    drawStaticPreview();
 
     if (upwardRow >= upwardRows && downwardRow >= downwardRows) {
         if (restartAt === null) {
