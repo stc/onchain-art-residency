@@ -38,6 +38,7 @@ const MAX_RESTART_DELAY = 5000;
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
+let audioContext;
 
 let grid = [];
 let cols = 0;
@@ -53,6 +54,7 @@ let stepDelay_DOWN;
 let stepDelay_UP;
 let hasInitialGrid = false;
 let restartAt = null;
+let staticPreview;
 
 function clampInt(value, min, max) {
     return Math.max(min, Math.min(max, Number.isFinite(value) ? Math.floor(value) : min));
@@ -76,6 +78,32 @@ function randomState(width) {
         () => Math.random() < 0.5 ? 1 : 0
     );
 }
+
+function enableAudio() {
+    audioContext ||= new AudioContext();
+    audioContext.resume();
+}
+
+function playRowTone(stepDelay, direction) {
+    if (!audioContext || audioContext.state !== "running") return;
+
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const speed = 1000 / stepDelay;
+    //const directionOffset = direction === "UP" ? 180 : 0;
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = 1000 + speed * 40; //directionOffset;
+    gain.gain.setValueAtTime(0.012, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.025);
+}
+
+window.addEventListener("pointerdown", enableAudio, { once: true });
 
 function randomStepDelay(min, max) {
     return min + Math.random() * (max - min);
@@ -107,6 +135,7 @@ function setup() {
 
     cols = Math.max(1, Math.floor(pixelWidth / DOWN_CELL_SIZE));
     hasInitialGrid = false;
+    staticPreview = generateStaticPreview();
 
     resetAnimation();
 }
@@ -139,8 +168,62 @@ function evolve(state, step, width, ruleA, ruleB, spacing, interval) {
     return next;
 }
 
+function generateStaticPreview(size = 32) {
+    const preview = document.createElement("canvas");
+    const previewCtx = preview.getContext("2d");
+    const horizon = Math.floor(size / 2);
+    preview.width = size;
+    preview.height = size;
+    previewCtx.fillStyle = "#000";
+    previewCtx.fillRect(0, 0, size, size);
+
+    let state_DOWN = randomState(size);
+    let state_UP = state_DOWN.slice();
+
+    const drawPreviewState = (state, row) => {
+        previewCtx.fillStyle = "#fff";
+        for (let x = 0; x < size; x++) {
+            if (state[x]) previewCtx.fillRect(x, row, 1, 1);
+        }
+    };
+
+    drawPreviewState(state_DOWN, horizon);
+
+    for (let row = 0; row < size - horizon - 1; row++) {
+        state_DOWN = evolve(
+            state_DOWN, row, size,
+            RULE_A_DOWN, RULE_B_DOWN,
+            SPACING_DOWN, STEP_INTERVAL_DOWN,
+        );
+        drawPreviewState(state_DOWN, horizon + row + 1);
+    }
+
+    for (let row = 0; row < horizon; row++) {
+        state_UP = evolve(
+            state_UP, row, size,
+            RULE_A_UP, RULE_B_UP,
+            SPACING_UP, STEP_INTERVAL_UP,
+        );
+        drawPreviewState(state_UP, horizon - row - 1);
+    }
+
+    return preview;
+}
+
+function drawStaticPreview() {
+    ctx.drawImage(staticPreview, 0, 0);
+}
+
 function generatePseudocode() {
     return [
+        "TO EVOLVE A LINE:",
+        "  Use a classical one-dimensional cellular automaton.",
+        "  Treat each line as a row of binary cells.",
+        "  For every cell, inspect its left neighbor, itself, and right neighbor.",
+        "  Use rule A at positions that match the current spacing.",
+        "  Use rule B at all other positions.",
+        "  Apply the selected three-cell rule to create the next line.",
+        "",
         "SET the downward rules to",
         `  ${RULE_A_DOWN} and ${RULE_B_DOWN}`,
         "SET the upward rules to",
@@ -149,12 +232,6 @@ function generatePseudocode() {
         `INCREASE the cell size after every ${CELL_SIZE_GROWTH_INTERVAL} steps`,
         `INCREASE downward spacing every ${STEP_INTERVAL_DOWN} steps`,
         `INCREASE upward spacing every ${STEP_INTERVAL_UP} steps`,
-        "",
-        "TO CREATE THE NEXT LINE:",
-        "  Look at the cell and its two neighbors.",
-        "  Use rule A at positions that match the current spacing.",
-        "  Use rule B at all other positions.",
-        "  Apply the selected rule to create the next line.",
         "",
         "AT THE START:",
         "  Create a random line across the center of the canvas.",
@@ -169,8 +246,6 @@ function generatePseudocode() {
         "  Overwrite each new line's black and white pixels.",
     ].join("\n");
 }
-
-window.generatePseudocode = generatePseudocode;
 
 function resetAnimation() {
     restartAt = null;
@@ -260,6 +335,7 @@ function resetAnimation() {
     downwardTime = 0;
 
     drawState(grid, horizon, DOWN_CELL_SIZE, true);
+    drawStaticPreview();
     previousTime = performance.now();
     animationFrame = requestAnimationFrame(animate);
 }
@@ -294,6 +370,7 @@ function animate(time) {
             getCellSize(upwardRow, UP_CELL_SIZE),
             true,
         );
+        playRowTone(stepDelay_UP, "UP");
     }
 
     if (downwardRow < downwardRows && downwardTime >= stepDelay_DOWN) {
@@ -314,7 +391,10 @@ function animate(time) {
             getCellSize(downwardRow, DOWN_CELL_SIZE),
             true,
         );
+        playRowTone(stepDelay_DOWN, "DOWN");
     }
+
+    drawStaticPreview();
 
     if (upwardRow >= upwardRows && downwardRow >= downwardRows) {
         if (restartAt === null) {
