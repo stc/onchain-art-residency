@@ -37,16 +37,15 @@ const RULE_E = curatedRule();
 const SPACING_A = 2;
 const UP_SPACING = 3;
 const STEP_INTERVAL = randomInterval(2, 20);
-const CELL_SIZE = 1;
-const UP_CELL_SIZE = 2;
-const RANDOM_INITIAL = true;
+const DOWN_CELL_SIZE = 1;
+const UP_CELL_SIZE = 1;
+const RANDOM_INITIAL = false;
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 let grid = [];
 let cols = 0;
-let rows = 0;
 
 function clampInt(value, min, max) {
     return Math.max(min, Math.min(max, Number.isFinite(value) ? Math.floor(value) : min));
@@ -72,13 +71,13 @@ function randomState(width) {
 }
 
 function setup() {
-    const size = CELL_SIZE;
+    const pixelWidth = canvas.clientWidth;
+    const pixelHeight = canvas.clientHeight;
 
-    cols = Math.max(1, Math.floor(canvas.clientWidth / size));
-    rows = Math.max(1, Math.floor(canvas.clientHeight / size));
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
 
-    canvas.width = cols;
-    canvas.height = rows;
+    cols = Math.max(1, Math.floor(pixelWidth / DOWN_CELL_SIZE));
 
     if (RANDOM_INITIAL) {
         grid = randomState(cols);
@@ -128,16 +127,23 @@ function evolve(state, step, width, ruleA, ruleB, spacing) {
 
 function draw() {
     ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, cols, rows);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const horizon = Math.floor(rows / 2);
+    const horizon = Math.floor(canvas.height / 2);
 
     let downwardState = grid.slice();
-    for (let y = horizon; y < rows; y++) {
-        drawState(downwardState, y, 1);
+    const downwardRows = Math.floor(
+        (canvas.height - horizon) / DOWN_CELL_SIZE
+    );
+    for (let row = 0; row < downwardRows; row++) {
+        drawState(
+            downwardState,
+            horizon + row * DOWN_CELL_SIZE,
+            DOWN_CELL_SIZE,
+        );
         downwardState = evolve(
             downwardState,
-            y - horizon,
+            row,
             cols,
             RULE_A,
             RULE_B,
@@ -145,17 +151,22 @@ function draw() {
         );
     }
 
-    const upwardCols = Math.max(1, Math.floor(cols / UP_CELL_SIZE));
+    const upwardCols = Math.max(1, Math.floor(canvas.width / UP_CELL_SIZE));
+    const upwardRows = Math.floor(horizon / UP_CELL_SIZE);
     let upwardState = RANDOM_INITIAL
         ? randomState(upwardCols)
         : Array(upwardCols).fill(0);
     if (!RANDOM_INITIAL) upwardState[Math.floor(upwardCols / 2)] = 1;
 
-    for (let y = horizon - 1; y >= 0; y--) {
-        drawState(upwardState, y, UP_CELL_SIZE);
+    for (let row = 0; row < upwardRows; row++) {
+        drawState(
+            upwardState,
+            horizon - (row + 1) * UP_CELL_SIZE,
+            UP_CELL_SIZE,
+        );
         upwardState = evolve(
             upwardState,
-            horizon - 1 - y,
+            row,
             upwardCols,
             RULE_D,
             RULE_E,
@@ -164,11 +175,13 @@ function draw() {
     }
 }
 
-function drawState(state, y, cellSize) {
+function drawState(state, pixelY, cellSize) {
     ctx.fillStyle = "#fff";
 
     for (let x = 0; x < state.length; x++) {
-        if (state[x]) ctx.fillRect(x * cellSize, y, cellSize, 1);
+        if (state[x]) {
+            ctx.fillRect(x * cellSize, pixelY, cellSize, cellSize);
+        }
     }
 }
 
