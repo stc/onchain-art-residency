@@ -8,12 +8,19 @@ const CURATED_RULES = [
     169, 173, 181, 182, 184, 210, 213, 225, 226, 229
 ];
 
+let randomSeed = Math.floor(Math.random()*9456782768768768) //0x4d595765765f4;
+
+function random() {
+    randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0;
+    return randomSeed / 4294967296;
+}
+
 function curatedRule() {
-    return CURATED_RULES[Math.floor(Math.random() * CURATED_RULES.length)];
+    return CURATED_RULES[Math.floor(random() * CURATED_RULES.length)];
 }
 
 function randomInterval(min, max) {
-    const normalized = -Math.log(1 - Math.random() * (1 - Math.exp(-4))) / 4;
+    const normalized = -Math.log(1 - random() * (1 - Math.exp(-4))) / 4;
     return min + Math.floor(normalized * (max - min + 1));
 }
 
@@ -75,7 +82,7 @@ function getSpacing(value) {
 function randomState(width) {
     return Array.from(
         { length: width },
-        () => Math.random() < 0.5 ? 1 : 0
+        () => random() < 0.5 ? 1 : 0
     );
 }
 
@@ -106,7 +113,7 @@ function playRowTone(stepDelay, direction) {
 window.addEventListener("pointerdown", enableAudio, { once: true });
 
 function randomStepDelay(min, max) {
-    return min + Math.random() * (max - min);
+    return min + random() * (max - min);
 }
 
 function randomRestartDelay() {
@@ -114,7 +121,7 @@ function randomRestartDelay() {
 }
 
 function randomGenerationDirection() {
-    const roll = Math.random();
+    const roll = random();
     if (roll < 1 / 3) return "UP";
     if (roll < 2 / 3) return "DOWN";
     return "BOTH";
