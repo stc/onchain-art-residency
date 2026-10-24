@@ -33,6 +33,8 @@ const MIN_STEP_DELAY_DOWN = 4;
 const MAX_STEP_DELAY_DOWN = 5;
 const MIN_STEP_DELAY_UP = 10;
 const MAX_STEP_DELAY_UP = 11;
+const MIN_RESTART_DELAY = 2000;
+const MAX_RESTART_DELAY = 5000;
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
@@ -50,6 +52,7 @@ let animationFrame;
 let stepDelay_DOWN;
 let stepDelay_UP;
 let hasInitialGrid = false;
+let restartAt = null;
 
 function clampInt(value, min, max) {
     return Math.max(min, Math.min(max, Number.isFinite(value) ? Math.floor(value) : min));
@@ -76,6 +79,10 @@ function randomState(width) {
 
 function randomStepDelay(min, max) {
     return min + Math.random() * (max - min);
+}
+
+function randomRestartDelay() {
+    return randomStepDelay(MIN_RESTART_DELAY, MAX_RESTART_DELAY);
 }
 
 function getCellSize(step, baseSize) {
@@ -126,6 +133,7 @@ function evolve(state, step, width, ruleA, ruleB, spacing, interval) {
 }
 
 function resetAnimation() {
+    restartAt = null;
     stepDelay_DOWN = randomStepDelay(
         MIN_STEP_DELAY_DOWN,
         MAX_STEP_DELAY_DOWN,
@@ -260,7 +268,20 @@ function animate(time) {
     }
 
     if (upwardRow >= upwardRows && downwardRow >= downwardRows) {
-        resetAnimation();
+        if (restartAt === null) {
+            restartAt = time + randomRestartDelay();
+        }
+
+        if (time >= restartAt) {
+            resetAnimation();
+            return;
+        }
+    } else {
+        restartAt = null;
+    }
+
+    if (restartAt !== null) {
+        animationFrame = requestAnimationFrame(animate);
         return;
     }
 
