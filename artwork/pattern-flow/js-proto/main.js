@@ -36,10 +36,10 @@ const CELL_SIZE_GROWTH_INTERVAL = 10;
 const RANDOM_INITIAL = true;
 const STEP_INTERVAL_DOWN = randomInterval(2, 20);
 const STEP_INTERVAL_UP = randomInterval(2, 20);
-const MIN_STEP_DELAY_DOWN = 4;
-const MAX_STEP_DELAY_DOWN = 5;
-const MIN_STEP_DELAY_UP = 10;
-const MAX_STEP_DELAY_UP = 11;
+const MIN_STEP_DELAY_DOWN = 1;
+const MAX_STEP_DELAY_DOWN = 50;
+const MIN_STEP_DELAY_UP = 1;
+const MAX_STEP_DELAY_UP = 50;
 const MIN_RESTART_DELAY = 2000;
 const MAX_RESTART_DELAY = 5000;
 
@@ -293,7 +293,9 @@ function resetAnimation() {
                 previewDownState,
                 horizon + (row + 1) * DOWN_CELL_SIZE,
                 getCellSize(row + 1, DOWN_CELL_SIZE),
-        );
+                false,
+                true,
+            );
     }
 
         let previewUpState = grid.slice();
@@ -395,6 +397,7 @@ function animate(time) {
             horizon + downwardRow * DOWN_CELL_SIZE,
             getCellSize(downwardRow, DOWN_CELL_SIZE),
             true,
+            true,
         );
         playRowTone(stepDelay_DOWN, "DOWN");
     }
@@ -422,17 +425,25 @@ function animate(time) {
     animationFrame = requestAnimationFrame(animate);
 }
 
-function drawState(state, pixelY, cellSize, overwrite = false) {
+function drawState(
+    state,
+    pixelY,
+    cellSize,
+    overwrite = false,
+    alignRight = false,
+) {
+    const xOffset = alignRight ? canvas.width - state.length * cellSize : 0;
+
     if (overwrite) {
         ctx.fillStyle = "#000";
-        ctx.fillRect(0, pixelY, state.length * cellSize, cellSize);
+        ctx.fillRect(xOffset, pixelY, state.length * cellSize, cellSize);
     }
 
     ctx.fillStyle = "#fff";
 
     for (let x = 0; x < state.length; x++) {
         if (state[x]) {
-            ctx.fillRect(x * cellSize, pixelY, cellSize, cellSize);
+            ctx.fillRect(xOffset + x * cellSize, pixelY, cellSize, cellSize);
         }
     }
 }
