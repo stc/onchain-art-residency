@@ -129,6 +129,22 @@ function getCellSize(step, baseSize) {
     return baseSize + Math.floor(step / CELL_SIZE_GROWTH_INTERVAL);
 }
 
+function getDownwardRows() {
+    const horizon = Math.floor(canvas.height / 2);
+    let rows = 0;
+
+    while (
+        horizon
+        + (rows + 1) * DOWN_CELL_SIZE
+        + getCellSize(rows + 1, DOWN_CELL_SIZE)
+        < canvas.height
+    ) {
+        rows++;
+    }
+
+    return rows;
+}
+
 function setup() {
     cancelAnimationFrame(animationFrame);
 
@@ -276,9 +292,7 @@ function resetAnimation() {
         drawState(grid, horizon, DOWN_CELL_SIZE);
 
     let previewDownState = grid.slice();
-    const previewDownRows = Math.floor(
-        (canvas.height - horizon - DOWN_CELL_SIZE) / DOWN_CELL_SIZE
-    );
+    const previewDownRows = getDownwardRows();
     for (let row = 0; row < previewDownRows; row++) {
         previewDownState = evolve(
             previewDownState,
@@ -328,9 +342,7 @@ function resetAnimation() {
     downwardState = grid.slice();
     upwardState = grid.slice();
     const upwardRows = Math.floor(horizon / UP_CELL_SIZE);
-    const downwardRows = Math.floor(
-        (canvas.height - horizon - DOWN_CELL_SIZE) / DOWN_CELL_SIZE
-    );
+    const downwardRows = getDownwardRows();
     const generationDirection = initialGeneration
         ? "BOTH"
         : randomGenerationDirection();
@@ -355,9 +367,7 @@ function animate(time) {
 
     const horizon = Math.floor(canvas.height / 2);
     const upwardRows = Math.floor(horizon / UP_CELL_SIZE);
-    const downwardRows = Math.floor(
-        (canvas.height - horizon - DOWN_CELL_SIZE) / DOWN_CELL_SIZE
-    );
+    const downwardRows = getDownwardRows();
 
     if (upwardRow < upwardRows && upwardTime >= stepDelay_UP) {
         upwardTime = 0;
