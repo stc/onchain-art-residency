@@ -64,7 +64,7 @@
 
 ## PROTOCOLS
 
-### Rafael Lozano-Hemmer: [Best practices for conservation of media art from an Artist's perspective](https://github.com/antimodular/Best-practices-for-conservation-of-media-art)
+### Rafael Lozano-Hemmer: [Best practices for conservation of media art from an artist's perspective](https://github.com/antimodular/Best-practices-for-conservation-of-media-art)
 
 - Study instruction-based art, in particular Moholy-Nagy “Construction in Enamel 2”, his 1923 painting reportedly ordered over the telephone, and then study the instructions of established artists who pushed and are pushing the boundaries of the art of instructions like Sol LeWitt, Felix González Torres and Tino Seghal. Citing these precedents, and Duchamp of course, will immediately relax the concerns that may arise with your own work’s materiality because this discussion already has been happening in the artworld for a hundred years.
 
@@ -120,6 +120,6 @@
 
 -  In art, design and cultural works, it may now be apparent that as much as permacomputing truly values the design constraints as playful and creative, they also act as visible barricades, blockades, and pickets to express and make tangible the contemporary struggles that should not be ignored in the creation of these works. However, permacomputing aesthetics should not be misunderstood as belonging to an aesthetics of obstruction, for it is less concerned with the performative and symbolic dimension of its approach, and is instead rooted in questioning the nature of its underlying process and the generative insecurity of its awkwardness. For this reason, we believe that the aesthetics of permacomputing works always serve as an entry point to make visible and understand a situated intention in the creative process.
 
-### Adrien Cornelissen: (Permacomputing, ephemeral trend or lasting phenomenon?)(https://hacnumedia.org/en/permacomputing-ephemeral-trend-or-lasting-phenomenon/)
+### Adrien Cornelissen: [Permacomputing, ephemeral trend or lasting phenomenon?](https://hacnumedia.org/en/permacomputing-ephemeral-trend-or-lasting-phenomenon/)
 
 - Beyond its critical dimension, permacomputing stands out for its capacity to reconfigure contemporary digital aesthetics. In an era of technomaximalism promoted by digital giants — enabled by graphic engines such as Unreal Engine or Unity and an entire arsenal of tools — it proposes a counter-model. Here, aesthetics are never dissociated from technique: visual and sonic forms emerge from conscious, often constrained technological choices that reject the logic of always more. [...] It is a way of decoupling from dominant aesthetic norms and opening the imagination to other possibilities.
