@@ -14,7 +14,8 @@ Another aspect of the artwork is an intended choice of working with the limits a
 - determinism
 - cellular automata
 - compression
+- memory
 - landscapes
 - dithering / xerox / low-tech aesthetics
-- devices apparatus (sounds, scanline, temporality)
+- devices apparatus (sounds, scanline, vhs-glitch, temporality)
 - instruction sets / interpretation
