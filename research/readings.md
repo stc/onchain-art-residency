@@ -1,6 +1,6 @@
 ## ART
 
-### Sol Lewitt [(Paragraphs on Conceptual Art)](https://mma.pages.tufts.edu/fah188/sol_lewitt/paragraphs%20on%20conceptual%20art.htm)
+### Sol Lewitt: [Paragraphs on Conceptual Art](https://mma.pages.tufts.edu/fah188/sol_lewitt/paragraphs%20on%20conceptual%20art.htm)
 
 - In conceptual art the idea or concept is the most important aspect of the work.  When an artist uses a conceptual form of art, it means that all of the planning and decisions are made beforehand and the execution is a perfunctory affair. The idea becomes a machine that makes the art. This kind of art is not theoretical or illustrative of theories; it is intuitive, it is involved with all types of mental processes and it is purposeless.
 
@@ -10,7 +10,7 @@
 
 - Conceptual art doesn’t really have much to do with mathematics, philosophy, or nay other mental discipline. The mathematics used by most artists is simple arithmetic or simple number systems. The philosophy of the work is implicit in the work and it is not an illustration of any system of philosophy.
 
-### Olia Lialina [(RightClickSave Interview)](https://www.rightclicksave.com/article/an-interview-with-olia-lialina)
+### Olia Lialina: [Interview in RightClickSave](https://www.rightclicksave.com/article/an-interview-with-olia-lialina)
 
 - A single file or a folder that can become an original and its copies is not what constitutes my artworks, but all the things that happen when they are travelling through the network of people and their computers.
 
@@ -20,7 +20,7 @@
 
 ## LANGUAGE & MEMORY
 
-### Daniel Temkin [(esoteric.codes)](https://esoteric.codes/)
+### Daniel Temkin: [esoteric.codes](https://esoteric.codes/)
 
 - Banal ideas can be rescued by carrying them out with precision, or even through increased repetition, as it is hard for us to understand even relatively immediate repercussions of our actions in the logical space, bringing us again and again to unexpected places.
 
@@ -32,7 +32,7 @@
 
 - If instruction-based techniques become art through intentional non-utility, programming languages become theoretical or esoteric through similar means; they give up practicality in the pursuit of exploration and experimentation. Since it is not easy for us to use them to program, we’re forced to take a step back and consider why the language is this way, what the work is saying.
 
-### Kei Kreutler [(Artificial Memory)](https://summerofprotocols.com/artificial-memory-web)
+### Kei Kreutler: [Artificial Memory](https://summerofprotocols.com/artificial-memory-web)
 
 - In contrast to the idea of natural memory, artificial memory involves using aids to help us remember. These include internal aids like memorization techniques that enrich personal memory and external aids like encyclopedias that enrich societal memory. The earliest known artificial memory includes practices like Chinese room mnemonics, associating spaces with concepts, and Australian Aboriginal songlines, associating verses with landscapes.
 
@@ -46,9 +46,25 @@
 
 - Orientation enables navigation based on partial cues, feelings, and hints within an environment, without presuming complete situational awareness. This environment might be characterized by spatial non-contiguity and temporal asynchrony in relation to the participant, and the associations themselves can also be noncontiguous and asynchronous. These associations do not need pre-established relationships, as though unveiled through scientific classification. Instead, orientation generates connections between the elements it associates.
 
+### Maxwell Neely-Cohen: [Century-Scale Storage](https://lil.law.harvard.edu/century-scale-storage/)
+
+- With digital storage there will always be two separate but equal battlefields of maintenance to consider: maintenance of the digital holdings and software environments in which they live, and the simple physical maintenance of the hardware and architecture that contain them. Every technology and methodology we discuss keeps these sorts of principles in mind, that solutions are never singular (not should they be). But we still try to analyze how their design and nature stacks up against the rigors of a hundred-year scale. How they might each deal with the savage threats a century may bring.
+
+- Part of the reason books have the capacity to last over a century or even a millennium is that eventually they have to be reprinted. Fragility, and the culture it creates, can be an asset in inspiring the sort of care necessary for the long term. A system that seeks the indestructible or infallible has the potential to encourage overconfidence, nonchalance, and the ultimate enemy of all archives, neglect.
+
+- The cloud requires trust. Assessing the cloud from the perspective of century-scale storage is less about the technical abilities and configurations on offer than about organizational structures, and even values. Right now, the dominant cloud storage options are exclusively administered by companies. 
+
+- A brief look at historical sites around the world demonstrates the possibilities of not only physicalizing treasured digital archives, but of turning them into architecture, or using the architecture that surrounds them in ways that can enhance the possibility of century-scale survival. Computers are made of rocks, after all. Maybe we should be reversing the process and writing source code in stone, engraving our most important functions into walls.
+
+- Fully blockchain-based systems, where each new piece of data gets added to the end of a chain that is then replicated in every instance and every node, have a complete “persistence mechanism.” The entire record of data is stored in an immutable, decentralized ledger across multiple nodes, ensuring transparency but consuming significant storage due to the entire transaction history existing at every point. Because this mechanism is not viable for the storage of any large amounts of data, most cryptocurrency-based storage solutions rely on contract-based persistence mechanisms, often used in so-called “smart contracts,” and thus store only essential data directly within the contract. This approach avoids the replication of the entire blockchain history.
+
+- We can imagine an alternate decentralized storage technology that doesn’t relate to cryptocurrency at all and still arrive at the real evaluative question present here: that of centralization versus decentralization in archival practices itself. [...] The most pressing question for decentralized storage services is: Can they inspire care?
+
+- Resilience over time is not something that can be designed at the moment of inception and then forgotten. Century-scale storage requires a watchful eye that can adapt to new threats, to new paradigms, to that which could not be previously imagined. The goal of century-scale storage must be to preserve that which we have created so that others, those we will never meet, may experience their intricacies and ecstasies, their capacities for enlightenment. 
+
 ## PROTOCOLS
 
-### Rafael Lozano-Hemmer [(Conservation of media art)](https://github.com/antimodular/Best-practices-for-conservation-of-media-art)
+### Rafael Lozano-Hemmer: [Best practices for conservation of media art from an Artist's perspective](https://github.com/antimodular/Best-practices-for-conservation-of-media-art)
 
 - Study instruction-based art, in particular Moholy-Nagy “Construction in Enamel 2”, his 1923 painting reportedly ordered over the telephone, and then study the instructions of established artists who pushed and are pushing the boundaries of the art of instructions like Sol LeWitt, Felix González Torres and Tino Seghal. Citing these precedents, and Duchamp of course, will immediately relax the concerns that may arise with your own work’s materiality because this discussion already has been happening in the artworld for a hundred years.
 
@@ -56,7 +72,7 @@
 
 - Versioning should end with the death of the artist unless you leave specific instructions on what you need your estate to accomplish (like Gonzalez-Torres did).
 
-### Luis D Rivero Moreno [(Art On the Chain - Conservation)](https://www.tandfonline.com/doi/full/10.1080/14626268.2024.2348035)
+### Luis D Rivero Moreno: [Art On The Chain? On the possibilities of new media art preservation on the Web3](https://www.tandfonline.com/doi/full/10.1080/14626268.2024.2348035)
 
 - New mediators (or gate-keepers) of the art market in the digital environment, in the form of a multitude of platforms that encourage the production, minting, distribution and sale of works in the form of NFTs, offer little or no information regarding the conservation protocols of the art that is part of them. Beyond the traceability of the transactions, the works themselves are barely referenced in the form of links. Curiously, many of these links appear prematurely broken or misleading. Platforms don't show, among their goals, any preservation interest, and, of course, there is no trace of any conservation laboratories or a team in charge of such tasks. Nor have they fed this debate even theoretically. The option of conserving the works remains forgotten.
 
@@ -76,15 +92,7 @@
 
 - Beyond that, it is necessary to consider blockchain a major step in the whole process of privatization of culture. As well as a paradigm of an individualized and fragmented culture. The efforts needed to preserve art are now mainly personal, concerning specifically every user or collector. Culturally, this fractalization or atomization of efforts makes even more difficult the current challenges.
 
-### Stuart Haber [(RightClickSave Interview)](https://www.rightclicksave.com/article/the-blockchain-was-invented-for-nfts-not-currency)
-
-- In our design of what is now known as the blockchain, we were driven by the idea of ensuring the integrity of records without the need for central trust.
-
-### Vitalik Buterin [(Cryptographic World Computer)](https://vitalik.eth.limo/general/2026/09/27/the_cryptographic_world_computer.html)
-
-- "cryptographic world computer": a shift from Ethereum as solely a ledger onto which you can indiscriminately dump computation and data that gets executed, to an architecture that combines blockchains with cryptographic privacy and verification, and powerful decentralized off-chain components.
-
-### Primavera De Filippi, Peter Bauman [(Protocol Art and World Building)](https://www.lerandom.art/editorial/living-aesthetics-a-grammar-of-protocol-art-and-worldbuilding)
+### Primavera De Filippi, Peter Bauman: [Protocol Art and World Building](https://www.lerandom.art/editorial/living-aesthetics-a-grammar-of-protocol-art-and-worldbuilding)
 
 - Tracing art’s route to life means examining two dominant strands of contemporary making, protocols and worlds. We define protocols loosely as a set of rules that produce an artifact. So what does that make a world? There are different theories relating protocols to worlds. But the way we see it, a protocol becomes a world when its rules begin describing entire environments rather than singular entities. That said, all protocols have loose worlds, the halos surrounding them, all the activity they gather, much beyond the artist's control. Still, worlds proper are different; they are intentional and traditionally written into protocols.
 
@@ -94,8 +102,24 @@
 
 - Worlds are our vehicle there. According to Helen Palmer and Vicky Hunter, “Worlding is informed by our turning of attention to a certain experience, place or encounter and our active engagement with the materiality and context in which events and interactions occur.” Worlds and experience are intertwined.
 
-### Matteo Pasquinelli [(300 Yrs of Algorithmic Rituals)](https://www.e-flux.com/journal/101/273221/three-thousand-years-of-algorithmic-rituals-the-emergence-of-ai-from-the-computation-of-space)
+### Matteo Pasquinelli: [Three Thousand Years of Algorithmic Rituals](https://www.e-flux.com/journal/101/273221/three-thousand-years-of-algorithmic-rituals-the-emergence-of-ai-from-the-computation-of-space)
 
 - Algorithms are not confined to mathematics … The Babylonians used them for deciding points of law, Latin teachers used them to get the grammar right, and they have been used in all cultures for predicting the future, for deciding medical treatment, or for preparing food … We therefore speak of recipes, rules, techniques, processes, procedures, methods, etc., using the same word to apply to different situations. The Chinese, for example, use the word shu (meaning rule, process or stratagem) both for mathematics and in martial arts … In the end, the term algorithm has come to mean any process of systematic calculation, that is a process that could be carried out automatically. Today, principally because of the influence of computing, the idea of finiteness has entered into the meaning of algorithm as an essential element, distinguishing it from vaguer notions such as process, method or technique.
 
 - The paradigm of computational space or self-computing space shares common roots with the studies of the principles of self-organization that were at the center of post-WWII cybernetics, such as John von Neumann’s cellular automata (1948) and Konrad Zuse’s Rechnender Raum by (1967). Von Neumann’s cellular automata are cluster of pixels, perceived as small cells on a grid, that change status and move according to their neighboring cells, composing geometric figures that resemble evolving forms of life. Cellular automata have been used to simulate evolution and to study complexity in biological systems, but they remain finite-state algorithms confined to a rather limited universe.
+
+### Ville-Matias Heikkilä: [PermaComputing Wiki](https://permacomputing.net/permacomputing/)
+
+- Permacomputing asks the question whether it is possible to rethink computing in the same way as permaculture rethinks agriculture. Permaculture is the science and practice of creating semi-permanent ecosystems of nature. The resilience of any such ecosystem is equal to its diversity and interconnectedness. Permaculture design is a system of assembling conceptual, material and strategic components in a pattern which functions to benefit life in all its forms. It seeks to provide a sustainable and secure place for living things on this earth.
+
+### Aymeric Mansoux: [Permacomputing Aesthetics](https://monoskop.org/Permacomputing_Aesthetics)
+
+- When we talk about permacomputing aesthetics, it is not just about technical implementation, or about countering a broken maximalism with an exact opposite, such as an equally broken minimalism. It is about reimagining, dreaming, and experimenting with alternative ways of engaging with computer and network technology. Artists, designers and cultural workers are often praised for their capacity to communicate, illustrate and raise awareness around social issues. It is up to us to begin to critically examine the ways we are dependent on the ICT industry, to rethink the ways in which they produce things, and to begin to address this on a practical and concrete level in our fields. Reflecting on the broken relationship between the technical and the aesthetic in the techno-aesthetics of maximalist computational works, and because we believe that the core of the problem lies in this deceptive promise of unlimited computational resources fueling all sorts of potential futures, we believe that a discussion of the grounding, and material limits and constraints of cultural production could be a promising site of activation. 
+
+- What distinguishes permacomputing from other approaches is the way in which it makes constraints visible and usable through its connection to material circumscription. The qualities of materials are also a driving force through which aesthetic choices are made, as much as how the aesthetics are produced through the selection of specific material maxima, so as to reflect environmental and cultural values. These choices might include: working with e-waste, working with limited availability of hardware and energy, using small files and low network bandwidths, considering computing devices as heirlooms, using natural materials, repairability or designing with local, regional and subcultural aesthetics and materials in mind. 
+
+-  In art, design and cultural works, it may now be apparent that as much as permacomputing truly values the design constraints as playful and creative, they also act as visible barricades, blockades, and pickets to express and make tangible the contemporary struggles that should not be ignored in the creation of these works. However, permacomputing aesthetics should not be misunderstood as belonging to an aesthetics of obstruction, for it is less concerned with the performative and symbolic dimension of its approach, and is instead rooted in questioning the nature of its underlying process and the generative insecurity of its awkwardness. For this reason, we believe that the aesthetics of permacomputing works always serve as an entry point to make visible and understand a situated intention in the creative process.
+
+### Adrien Cornelissen: (Permacomputing, ephemeral trend or lasting phenomenon?)(https://hacnumedia.org/en/permacomputing-ephemeral-trend-or-lasting-phenomenon/)
+
+- Beyond its critical dimension, permacomputing stands out for its capacity to reconfigure contemporary digital aesthetics. In an era of technomaximalism promoted by digital giants — enabled by graphic engines such as Unreal Engine or Unity and an entire arsenal of tools — it proposes a counter-model. Here, aesthetics are never dissociated from technique: visual and sonic forms emerge from conscious, often constrained technological choices that reject the logic of always more. [...] It is a way of decoupling from dominant aesthetic norms and opening the imagination to other possibilities.
