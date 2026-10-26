@@ -7,3 +7,14 @@ In contrast to the current instability of NFT marketplaces, this project propose
 In the case of the proposed work, there is no third party participant involved in the archival process, only the blockchain itself, in the form of a smart contract. The methods for interpreting these pieces are made publicly accessible and reproducible through a set of open-source software components. While the artworks themselves exist on-chain in different forms of pseudocode representing their instruction sets, the processes that transform these instructions into aesthetic experiences can continue to evolve. By using a human readable pseudocode that in its nature closer to poetry than computer code, any future interpreters can perform these instructions, including programming languages, large language models, human or nonhuman performers. Each execution of the artwork becomes another mirror of the original instruction, resulting in structurally faithful transformations, as “the graph” continuously expands as new interpretations reference previous ones.
 
 Another aspect of the artwork is an intended choice of working with the limits and constraints of the blockchain: on the _Ethereum Virtual Machine_, a smart contract code can be stored only with the maximum deployed runtime bytecode of 24 Kb, which makes it very limited in terms of how these instructions should be structured and stored. As opposed to contemporary mainstream computational culture, where the motivation of production lies in concepts like infinite growth, consumerism and accelerating progress, the situated alternative proposed here is focusing on simplicity, resilience and the practice of long term preservation, using completely transparent, decentralized infrastructures.
+
+## Concept
+
+- computational space
+- determinism
+- cellular automata
+- compression
+- landscapes
+- dithering / xerox / low-tech aesthetics
+- devices apparatus (sounds, scanline, temporality)
+- instruction sets / interpretation
