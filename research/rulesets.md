@@ -1,4 +1,4 @@
-# Sol LeWitt’s Wall Drawing 273, September 1975- from [SF-MOMA](https://www.sfmoma.org/read/drawing-with-instructions/) website
+# Sol LeWitt’s [Wall Drawing 273]((https://www.sfmoma.org/read/drawing-with-instructions/)), September 1975
 
 Graphite and crayon on seven walls
 A 6” (15 cm) grid covering the walls. Lines from corners, sides, and center of the walls to random points on the grid.
