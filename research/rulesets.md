@@ -1,3 +1,7 @@
+# Sol LeWitt’s [Wall Drawing 49](https://www.researchgate.net/figure/Sol-LeWitt-diagram-for-A-Wall-Divided-Vertically-into-Fifteen-Equal-Parts-Each-with-a_fig1_304030943), 1970
+![Sol LeWitt's Wall Drawing 70](assets/Lewitt-70.jpg)
+
+
 # Sol LeWitt’s [Wall Drawing 273](https://www.sfmoma.org/read/drawing-with-instructions/), September 1975
 
 Graphite and crayon on seven walls
