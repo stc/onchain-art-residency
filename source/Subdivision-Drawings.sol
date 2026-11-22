@@ -11,21 +11,22 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
     uint256 private constant MAX_WALLET_TOKENS = 32;
     uint256 private constant UINT32_MASK = 0xffffffff;
     uint256 private constant ONE = 1e18;
-    uint256 private constant SUB_CANVAS_WIDTH = 1_600;
-    uint256 private constant SUB_CANVAS_HEIGHT = 900;
-    uint256 private constant SUB_MAX_DEPTH = 7;
-    uint256 private constant SUB_SPLIT_PROBABILITY = 8e17;
+    uint256 private constant SUB_MAX_DEPTH = 8;
+    uint256 private constant SUB_SPLIT_PROBABILITY = 96e16;
     uint256 private constant SUB_MIN_LEAF_RATIO = 6e15;
-    uint256 private constant SUB_SVG_MIN_HEIGHT = 50;
+    uint256 private constant SUB_LARGE_LEAF_AREA_RATIO = 2e16;
+    uint256 private constant SUB_LEAF_INDEX_FONT_RATIO = 13333333333333333;
+    uint256 private constant SUB_CONTOUR_WIDTH_RATIO = 1e15;
+    uint256 private constant SUB_ANIMATION_PADDING_RATIO = 4e16;
+    uint256 private constant SUB_SVG_MIN_HEIGHT_RATIO = 5e16;
+    uint256 private constant SUB_PALETTE_COUNT = 17;
 
     struct SubRandom {
         uint256 state;
     }
 
     struct SubAccent {
-        uint256 lightness;
-        uint256 chroma;
-        uint256 hue;
+        uint256 index;
     }
 
     constructor() ERC721("subdivision-drawings", "DRAW") Ownable(msg.sender) {
@@ -75,20 +76,20 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
         pure
         returns (string memory)
     {
-        SubRandom memory rng = SubRandom(subMixSeed(tokenId));
-        SubAccent[2] memory colors;
+        SubRandom memory paletteRng = SubRandom(mixSeed(tokenId));
+        uint256 paletteIndex = random(paletteRng)
+            * SUB_PALETTE_COUNT / ONE;
+        SubRandom memory rng = SubRandom(mixSeed(tokenId));
         uint256[5] memory order;
         uint256[5] memory heights;
+        uint256 svgMinHeight = 1_000 * SUB_SVG_MIN_HEIGHT_RATIO / ONE;
 
-        for (uint256 i = 0; i < 2; i++) {
-            colors[i] = subVividAccent(rng);
-        }
         for (uint256 i = 0; i < 5; i++) {
             order[i] = i;
         }
 
         for (uint256 i = 5; i > 1; i--) {
-            uint256 j = subRandom(rng) * i / ONE;
+            uint256 j = random(rng) * i / ONE;
             uint256 temp = order[i - 1];
             order[i - 1] = order[j];
             order[j] = temp;
@@ -97,15 +98,15 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
         uint256 remaining = 1_000;
         for (uint256 i = 0; i < 5; i++) {
             if (i == 4) {
-                heights[i] = SUB_SVG_MIN_HEIGHT
-                    + subRandom(rng) * (remaining - 2 * SUB_SVG_MIN_HEIGHT) / ONE;
+                heights[i] = svgMinHeight
+                    + random(rng) * (remaining - 2 * svgMinHeight) / ONE;
             } else {
                 uint256 maximum = remaining
-                    - (4 - i) * SUB_SVG_MIN_HEIGHT
-                    - SUB_SVG_MIN_HEIGHT;
-                heights[i] = SUB_SVG_MIN_HEIGHT
-                    + subRandom(rng)
-                    * (maximum - SUB_SVG_MIN_HEIGHT + 1)
+                    - (4 - i) * svgMinHeight
+                    - svgMinHeight;
+                heights[i] = svgMinHeight
+                    + random(rng)
+                    * (maximum - svgMinHeight + 1)
                     / ONE;
             }
             remaining -= heights[i];
@@ -121,12 +122,24 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
                 '" width="1000" height="',
                 toString(heights[i]),
                 '" fill="',
-                subSVGFill(order[i], colors[0], colors[1]),
+                svgFill(order[i], paletteIndex),
                 '"/>'
             );
             y += heights[i];
         }
 
+        svg = svgBitStripes(svg, tokenId, y, remaining, paletteIndex);
+
+        return string.concat(svg, '</svg>');
+    }
+
+    function svgBitStripes(
+        string memory svg,
+        uint256 tokenId,
+        uint256 y,
+        uint256 remaining,
+        uint256 paletteIndex
+    ) internal pure returns (string memory) {
         for (uint256 i = 0; i < 7; i++) {
             uint256 x = i * 1_000 / 7;
             uint256 nextX = (i + 1) * 1_000 / 7;
@@ -142,24 +155,33 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
                 '" height="',
                 toString(remaining),
                 '" fill="',
-                bit ? '#fff' : '#000',
+                svgBitFill(paletteIndex, bit),
                 '"/>'
             );
         }
-
-        return string.concat(svg, '</svg>');
+        return svg;
     }
 
-    function subSVGFill(
-        uint256 color,
-        SubAccent memory accent0,
-        SubAccent memory accent1
-    ) internal pure returns (string memory) {
-        if (color == 0) return subColorString(accent0);
-        if (color == 1) return subColorString(accent1);
-        if (color == 2) return '#222';
-        if (color == 3) return '#fff';
-        return '#ccc';
+    function svgFill(uint256 color, uint256 paletteIndex)
+        internal
+        pure
+        returns (string memory)
+    {
+        if (color == 0) return palettePrimary(paletteIndex);
+        if (color == 1) return paletteSecondary(paletteIndex);
+        if (color == 2) return paletteSecondary(paletteIndex);
+        if (color == 3) return palettePrimary(paletteIndex);
+        return paletteSecondary(paletteIndex);
+    }
+
+    function svgBitFill(uint256 paletteIndex, bool bit)
+        internal
+        pure
+        returns (string memory)
+    {
+        return bit
+            ? palettePrimary(paletteIndex)
+            : paletteSecondary(paletteIndex);
     }
 
     function svgURI(uint256 tokenId) public pure returns (string memory) {
@@ -212,17 +234,28 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
         );
     }
 
+    /// @notice Returns the deterministic renderer generated from the current JS source.
+    function rendererSource(uint256 tokenId)
+        public
+        pure
+        returns (string memory)
+    {
+        string memory source = string.concat('const TOKEN_ID=', toString(tokenId), ';',
+            '(()=>{const b="H4sIAAAAAAAC/6VabXPiOBL+fr8iYWdTEgjHNi9DTBRqdpJMUrfs5AiV+ZBidw0IcI2xWVvkZQP//bolyzYkMzdbN1XBVqsltVrdT3fLQwjlZy+VdSoOUpkEE1npTuIolQeCDz//++K3P67PmeT3Lea4Ixbx+/fMaY1YzO8tu8Gsxoj5/N5xmdscsQSIbotZTWBIgWq5rGG5o+5sHU1kEEcHARH0JRTyQHJDKyji7OzM7iZCrpMImn1fLqxguQ6J/F1Cl9Nmrttsd1y3Zb+nyMveYGqwhttuNzsN++REM+XDVXML62VrqH1LLmtOp+G02q2O01ASoDTi9cyggI00Yw/E71zUCh7xO0r/nrWdjaCMZG2nqdakx033pHnSfu+etLdbnD7kgk14QEKa6XrGiWASBBK1CaFVIuswzZoLfgbNU8EW/P6+8pNt2xVW+Wk6nVZGDNoz3fZ9X7dte7rTjy9Mk3fbdsY/VePttmPb7WzK2ThbBWhjwzgrGJ2OJrVas1mrhdRZzjVDIpJcd2okms00aWbPDNdsb9RsVyj7RPVrQTSpbb8i2fY3uNTuR2zJF/fqfGZhHCcEtbqwQhHN5YKWLHIKeo9ZwlL6ok8i4BYoo6qGLoMIuykLuVsN8BBGbMqXbMXvDx126JTmeVDn95JZx+pejHok4vLoyOGci9798t6BsUAeefBug3w5ge7LGeVyegRn4oe24qTdBz85iLaH+aqCRGzClmzKVqzPbTbnh452pyFfExuWXm02y+PpGbhiq2e1vOnxMnt3PKtJ2ZgPe0tv2g1mZHwaHh2RIT8cGiplh2R1mhwdjc94SDeb1ZlzdHS4Jiml2T4f4mB6UHgyi1CTLGQTo80liGG1W/ToKD1DFU75A8FuUCF0tGiv7ngOiL7sraozYtlNZtkntBp7uJdlT/NUZLyqeJVxLGW8rHjROgzZkM9Iw2YnNu5hRmzm6iO7uaZsAASAHqtDuwtrtU4X5OXJE+zZi9ij',
+            'l7CFl7JEzEFiD0SJwzjxpmwZP4jEW7J0JcTU66v2xXQuvDlb+k/49nk2S4X0lj2At2oKAgL9dpEE0VekNTQtDf42jLox9JN53ujDpNeRB9JZlk8VaSDSFWhKANGxWgyOJDbD/XC18EE74xDWgGFD/Tb06g5biGC+kDcLH0aOs9bAl8IbsAcRxpNAPsMM0iy+LC0sKew+W9RlUz9dXCbxEpjwdRibl+x5vk7g7TEej0NhltMttZzVqg22dJubYZ/NDaQNuLK/HizqMOuEevow8ZThbByK0pxAR4eyR567m37xn8i4OmABHG4dfu6f2dMom+7eZg74UJ/1R+yao3ettJP12QWfbzbXR0eDM9DkV9M4tVrdYY9oV3lEV6k57JldUAak2iMKXjfkJ/aVUo8Yt3rc4WUT4IZN1h8L3i1Yns0QQmyz7z6PxONB3191Z+jPiiYP4tnBwjhFXGy3wUq+L62n43z/gjm02qQUwuuf716kpS126717ibd/dvsWnAXxwSn7FlgL8dlLbjffMoDLONkzhUiZAvYnhRlabeaA62wpk9YkXKdSJLxvzXERutV+DwjjP4jUW7CMIfXuYbq+9eCHa5ESOtpu9VZX3LWar1AS0EZY2phPbYMlGeU6qnPJEFhITjnlNkCTGQI4l0OOmutwvNlUknUUBdG8csj52EolGGc2cZ7NjK3JOklEJIfBEsTg720NGav4kTiuffzeZhiRCeg80ieUxOtoSk7aVB0lwmrM7W58GnXjWs2cps/jY8A9SAf86qpm2Y6eNfGjabwk4OU8p6XGwG+uq+D/GGoaMKKxNyJEURMBW/icToIw9CWsTruhNUvEX2sRTZ61orksNuCWDWlvQthQaIGwkZhI8oEkLIBwR3PKALtBY4kkiX6NVySpBXS7xbFdo/cal5kuI25ox6tudMYdcC9LwRV3WH5M9fz9OsrRmno5Z/2VTiK6zU2lj6aiwplZM2OfQ6CxFEyjaAa/QCLtAF3j',
+            'Y7KnbDxRQIOBBbKxbMAwztlrUTWukrvN5jP4uJUhnhmb6rFtZrmmd8f6xI+bn9w1Pwy4sn5xatkdw3dRUm95BTPecUr22gRTFTUHjdVkpEOAjRWBjHHHKsSx4yJMhRBYCtgxGQYcUclsBODPbZF9IPQA2rqsOTJTR/dvTRHXBB0BlGBIbwDEP3qDEvYJxD6/OMa3bBtkM+RPPkxOu9ErYweQtebQiXh3h5QPSpPEEfUmgIrpFU8AZKDlwA8H/nI1jMu8kNq1wOHcKqRZTNZcGPpjA2GRFgyw2oANuePEhQ8lSNc+JPUr+BDwn7TQiyCX//8RC01G1J/AZBqG7wmUcl0Dn7v+2YHoCCD5luHMiCsazOl0XLsAsgiALDrtdKMCyMApEL7a1QgednMPlMBhQVtv4FvCQa0OdLRQq1C7OPXouIO49yaKpW+gGIHhbmsPtFhawqyY+SzZxaw003esX0Hfcc3X2u5e/9z5jjo6qI6maOxro/1aG7AppQ33W9pofkMbbkkZ7bIyflnPZiK5jdfJRCh1jBWBP3dN/ZFzBn+t/ellEEKABc7Aks8rwStjWGrlp2mFBd9S5b4mA+s/GUO7pNWA/qCC2c50VfJsTdeJj3qtQxTLdA6xogDvOdYCWZwvEt86j1i5bcJ6QeEmNdZEnTwjrLgAK7ZHipqBVlWOD09h5Yl4Nszk1Nzk1GY+nZnXOClPXy/3qRNT2wU4IPWoujsjLQUJqOtfsphQ48Zn/QJjHRMxjvMhxe1BFn14EcBqxMSmekEEcWLus0wklajUY9YAMVSC5EPoVRo0cQtSUcukf6qhE0D1uixpWEJc32IxGStUyfr0+SyLs0F1tyjto0uJMBUvJWZgwP3vzpoHMIwEGG1NXskjiKgN1lYBtcNcOEaGlSHtFTJ6+WsW36sER7mspUa1IC2Fo9wWO1QHKc0hGuobR5iUj69Uy9S4aWIxU8XdZ1kBL+YruxQmKzszgItHJtcdYrRssBZ7',
+            'zxwoUsA4QWR4P2Guuh5TF0tjrsrXgX486sezfjxhynQNh3UBL0XS/FXHjHGG+pV0DdqJpmJa4Xnk6I1xk2uIVNS7AcMJUrXrOHxAkBmrkuTDehrEH+NIiicJAuwGXDbQUVDDhANNgwRjawo1QhAph8dazQyEqR5wAYzfjwbG3kLcUi4N4kJszfQtMNHexUU4bcnKTAVGC8Bocep2RRmjIyxMPi58EDU896VPXg2QakCM1yhkDxjrgB4lxxLHkrmmxDmItuQ9LUficnYidpRlNWH/Rl1iB0Of9/eXJVxaGxgzdza7t3WjwOf9XdqvdpllY2qzEjf7aq8GewpLKfD6AybbiNhGr3v7zYa+nYABuORJFGT7wk9e50/gWjWrVZX/kxEmqyFXIdvf/1eRBxG6xX486dQhViaBH81DUWHlNHQ/77Q7ttp6mee7SWTTxQGYQnX+wSino4cVunsrARY/mAA7SgDb+eG0t6mXfjPrHRRZr8izXmTPEPGcT+MJmFokLdhp8nwrQhgGuq/8NPGjBz+tUHbJz5V1a1wiFXdaYS/qVu525U+EV5kG6Sr0n+urRmVLFYbeAkR+hr8b+LuDv794JVovxyIBQMQDhHpjcPHb+cXgjy/X58OrXrmhbw8/fXPE1cX1p6thb6elx1zh7e8v+PMRXC43z9/APHeu8gXPs0JMA27ZZ9q94fm9jsNu6y5C312Z9lnRcoefkht2xzrMwruHK47ejRcusHx+J5OyL2UPhsbLJfShU+HR4LUULs0urRlY/K18DgVXF8+asMP0bcnBg5S44EJKxHIRiYABibA8voGsNzq+614CeGG8gSXGYh5EN8CpWokCRqYxhqGYwUp1SICnFNxRYK8RQ12YNHb/Nauxui6xm3v/qjEsOwPjwVuydLt6OlgH9WUcxSlaDzu4vexDoz4Q83XoJ+ygL6IwZgc5x58oBRjeLxDMEZO4umwGIja+BFO5wFUdWCavaO9hHyOwmCsLDDsJ',
+            '8L6rqG4JkdZzTWZ5BP35rnYHP9UEFJcfXS/r3WxsKAxwxFMtpj/f1G7gp+qzEFnRAyC+qyObAEFdUPektXMbrQ9L+tGCmCWP91hoFW/9ZqUZimxXda15VCNq17Cc5sLRvUlt5tmULaBbWotqAkzZDfweXx354BTmYTz2ww/qckfqSx7QYyqT+KvQ9hf28KuHVzLDgm4jHb+o7FwcQEZVvxnRghhlxLsR3bcylGgYk7Qm2Lqm7AzPUFGk9Vj1v0Nf7NFzyiSMU5GvgBKrF70piBg4AWjnjN9U76qW7UI2vr+x3Q0PEeRuwWyiOWJmWgtAqIDipGX9OVv0GsDTRJQWNF7sjHYM1MkZBmVHK8DhD2IMVPArFAMrSsHPdPqeaFSViGo7ej7Q91vyjLfoGOLk1676pAR2C6l7EwoD2G0fQvuhjZcp3KEmE/61lAbifS9O7/NDB3CihJx4f51/dEt6xK8n9NgRDc/uJlD07E6xd5/0C9WyX8ZQh6kSKGvh5XHeMAWmqTBU/o9qPbPxxhLfNH/O4JWKIblbDJHdYidSBUyT9shOlYVzGgY1W9a3X7paVkyrN4WoOKaBJY5rhDQlLNY/ivaPyh65X/a8UdjI1+cdZSgxh2OV1HtQDyjvwQgDOGS84MCkJZUfomCpKoLLxIdEIc0/Deh0gL74mw3x8cvltwaAtWwJfoO/Yl9oYRXvSraahxqXPQaQxz5CKfIQTMRN8CQgWwH+zcah3Vv+V6+XMQSQmSTKLSBF+LRLvlKfydi59ajcppSI32JAPrf0d7Ryx2fsuMSMa4ihCvS1BHvU33zgl7KbHkReD5IAyEKy1AIf23PLn04vHiBC/BoA5sPqpLKKA0hyEpAnqjD1vw+gtLPkQkTkb/ze8p0x61UxgqETfjw6Aq9mH/H27yN+lyUhvqIgf+CVz69ZXobzZjp4PTkYCMSCCnvHXvBGKXgQ3qH9vQFfxbOWXuB/GVEJGkYDAeFqKpSLrBKBQ87F',
+            'zF+HaC9GLBTkHYoDqPmv/wJifijzdCIAAA==";(async()=>{const s=await new Response(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).text();eval(s)})()})();'
+        );
+        return source;
+    }
     function generateSource(uint256 tokenId)
         public
         pure
         returns (string memory)
     {
-        return string.concat(
-            'const TOKEN_ID=',
-            toString(tokenId),
-            ';',
-            '(()=>{"use strict";const t=TOKEN_ID;function n(t){let n=function(t){let n=t>>>0;return n=Math.imul(n^n>>>16,2246822507)>>>0,n=Math.imul(n^n>>>13,3266483099)>>>0,(n^n>>>16)>>>0}(t);return()=>{n=n+1831565813>>>0;let t=Math.imul(n^n>>>15,1|n);return t^=t+Math.imul(t^t>>>7,61|t),((t^t>>>14)>>>0)/4294967296}}let e=t,o=n(e),a=null;const r=(t,n)=>t+o()*(n-t),i=t=>o()<t;function c(){const t=360*o(),n=t>30&&t<110?r(.82,.92):r(.6,.75),e=r(.28,.88);return`oklch(${n.toFixed(3)} ${e.toFixed(3)} ${t.toFixed(1)})`}function s(t,n,e,a,s){const l=.006*Math.min(t,n),u=2*l,h=[],f=s||[c(),c()],d=[!1,!1];function m(t){return d[t]?(n=["#222","#fff","#ccc",f[t]])[Math.floor(o()*n.length)]:(d[t]=!0,f[t]);var n}return function t(o,c,s,f,d,p=0){let M=d>0&&i(s/f>1.25?.5:f/s>1.25?.1:.4),v=M?s:f;if(v<u&&(M=!M,v=M?s:f),!(d<e&&v>=u)||d>1&&!i(a))return void function(t,e,o,a,c){const s=i(.35)&&a>2*l,u=m(c),f=i(.5)?-1:1,d=s?f*r(.03,.06)*n:0,p=r(30,90),M=r(0,2*Math.PI),v=r(.2,.8);h.push({x:t,y:e,w:o,h:a,region:c,color:u,mover:s,speed:d,offset:0,alpha:1,blinkIn:p,blinkT:-1,heightPhase:M,heightRate:v,velocity:0,target:0,moveIn:0,response:2,dashFrom:0,dashTo:0,dashT:0,dashDur:0,wobblePhase:M,wobbleRate:.5+v})}(o,c,s,f,p);const g=0===d?r(.1,.9):i(.5)?r(.02,.1):r(.9,.98),T=Math.min(Math.max(v*g,l),v-l),[w,b]=0===d?[0,1]:[p,p];M?(t(o,c,T,f,d+1,w),t(o+T,c,s-T,f,d+1,b)):(t(o,c,s,T,d+1,w),t(o,c+T,s,f-T,d+1,b))}(0,0,t,n,0),{leaves:h}}const l=2.4;function u(t,o){if(t.blinkT<0)return t.blinkIn-=o,void(t.blinkIn<=0&&(t.blinkT=0,function(){if(!m||"running"!==m.state)return;const t=m.currentTime,o=70*Math.pow(120/70,n(e)()),a=Math.round(96);for(let n=0;n<a;n++){const e=n/a,r=t+e*l+.01*Math.random(),i=.01*Math.sin(Math.PI*e),c=.03+.03*Math.random(),s=m.createOscillator();s.frequency.value=o*Math.pow(2,Math.floor(3*Math.random())),s.connect(y(r,c,i)).connect(p),s.start(r),s.stop(r+c)}}()));t.blinkT+=o;const a=t.blinkT/l;a>=1?(t.alpha=1,t.blinkT=-1,t.blinkIn=r(30,90)):t.alpha=1-Math.sin(Math.PI*a)}function h(t){const a=Math.sign(t.speed);t.dashFrom=t.offset,t.dashTo=t.offset+a*r(.02,.1)*k,t.dashDur=r(.06,.2),t.dashT=0,function(t){if(!m||"running"!==m.state)return;const a=m.currentTime;if(a-w<.08)return;w=a;const r=function(t){const e=110*Math.pow(4,n(t+1)());return d.map(t=>e*Math.pow(2,t/12))}(e),c=Math.min(r.length-1,Math.floor(t.x/I*r.length)),s=[0,2,4].map(t=>r[Math.min(r.length-1,c+t)]),l=i(.35)?M:p;for(const t of s){const n=m.createOscillator(),e=m.createGain();n.frequency.value=t,e.gain.setValueAtTime(1e-4,a),e.gain.exponentialRampToValueAtTime(.005+.02*o(),a+2e-4),e.gain.exponentialRampToValueAtTime(1e-5,a+.6),n.connect(e).connect(l),n.start(a),n.stop(a+.95)}}(t),function(){if(!m||"running"!==m.state)return;const t=m.currentTime;if(t-g<.03)return;g=t,T+=1,function(t){const n=r(8e3,12e3);for(let e=0;e<6;e++){const a=t+.005*e+.002*Math.random(),r=.006+.006*Math.random(),i=(.1+.2*o())*(1-e/6),c=m.createBufferSource();c.buffer=v;const s=m.createBiquadFilter();s.type="bandpass",s.frequency.value=n*(1+.2*Math.random()),s.Q.value=6,c.connect(s).connect(y(a,r,i)).connect(p),c.start(a,Math.random()*(v.duration-r),r)}}(t),T%16==0&&function(t){const n=r(4460,8820);for(let e=0;e<8;e++){const a=t+.016*e+.004*Math.random(),r=.002+.12*Math.random(),i=(.01+.05*o())*(1-e/8),c=m.createOscillator();c.frequency.value=n*(1+.25*Math.random()),c.connect(y(a,r,i)).connect(p),c.start(a),c.stop(a+r)}}(t)}()}function f(t,n){if(t.dashDur>0){t.dashT+=n;const o=Math.min(1,t.dashT/t.dashDur);return t.offset=t.dashFrom+(t.dashTo-t.dashFrom)*(e=o,1-Math.pow(1-e,3)),void(o>=1&&(t.dashDur=0,t.velocity=0,t.target=0,t.moveIn=r(1,4)))}var e;if(t.moveIn-=n,t.moveIn<=0&&i(.35))h(t);else{if(t.moveIn<=0){t.moveIn=r(.4,2.5);const n=i(.3);t.response=n?r(3,6):r(.8,2.5),i(.25)?t.target=0:t.target=t.speed*(n?r(2,5):r(.5,1.4))}t.velocity+=(t.target-t.velocity)*(1-Math.exp(-n*t.response)),t.wobblePhase+=t.wobbleRate*n,t.offset+=t.velocity*(1+.2*Math.sin(t.wobblePhase))*n}}const d=[0,3,5,7,10,12,15,17,19,22,24];let m=null,p=null,M=null,v=null,g=-1,T=0,w=-1;function b(){if(m)return void("suspended"===m.state&&m.resume());m=new AudioContext,p=m.createGain(),p.gain.value=.5,p.connect(m.destination),M=m.createConvolver(),M.buffer=function(t){const n=Math.round(m.sampleRate*t),e=m.createBuffer(2,n,m.sampleRate);for(let t=0;t<2;t++){const o=e.getChannelData(t);for(let t=0;t<n;t++)o[t]=(2*Math.random()-1)*Math.pow(1-t/n,2)}return e}(7);const t=m.createGain();t.gain.value=1.4,M.connect(t).connect(p),v=m.createBuffer(1,Math.round(.05*m.sampleRate),m.sampleRate);const n=v.getChannelData(0);for(let t=0;t<n.length;t++)n[t]=2*Math.random()-1}function y(t,n,e){const o=m.createGain();return o.gain.setValueAtTime(0,t),o.gain.linearRampToValueAtTime(e,t+.5*n),o.gain.linearRampToValueAtTime(0,t+n),o}const R=document.querySelector("#canvas"),x=R.getContext("2d",{colorSpace:"display-p3"});let I=0,k=0,A=null,F=[];function D(){o=n(e),a?(c(),c()):a=[c(),c()],A=s(I,k,7,.8,a),F=A.leaves,q()}function q(){x.clearRect(0,0,I,k);for(const t of F){const n=((t.y+t.offset)%k+k)%k;x.globalAlpha=t.alpha,x.fillStyle=t.color,x.fillRect(t.x,n,t.w,t.h),x.fillRect(t.x,n-k,t.w,t.h),x.globalAlpha=1}}const P=function(t,n){let e=!1,o=0;function a(e){const r=o?(e-o)/1e3:0;o=e,function(t,n){for(const e of t)e.mover?f(e,n):u(e,n)}(t(),r),n(),requestAnimationFrame(a)}return{start(){e||(e=!0,requestAnimationFrame(a))}}}(()=>F,q);function V(){const t=Math.min(2,window.devicePixelRatio||1);I=window.innerWidth,k=window.innerHeight,R.width=Math.round(I*t),R.height=Math.round(k*t),x.setTransform(t,0,0,t,0,0),D()}R.addEventListener("pointerup",()=>{b(),P.start()}),window.addEventListener("resize",V,{passive:!0}),window.addEventListener("keydown",t=>{"Space"===t.code&&(t.preventDefault(),e+=1,D())}),V()})();'
-        );
+        return rendererSource(tokenId);
     }
 
     function generatePseudocode(uint256 tokenId)
@@ -230,143 +263,162 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
         pure
         returns (string memory)
     {
-        SubRandom memory rng = SubRandom(subMixSeed(tokenId));
-        SubAccent memory accent0 = subVividAccent(rng);
-        SubAccent memory accent1 = subVividAccent(rng);
-        uint256 shortSide = SUB_CANVAS_WIDTH < SUB_CANVAS_HEIGHT
-            ? SUB_CANVAS_WIDTH
-            : SUB_CANVAS_HEIGHT;
-        uint256 minLeaf = shortSide * SUB_MIN_LEAF_RATIO;
+        SubAccent memory accent0 = selectedPalette(tokenId);
         return string.concat(
-            subPseudocodeHeader(tokenId, accent0, accent1),
-            subPseudocodeSteps(minLeaf)
+            pseudocodeHeader(tokenId, accent0),
+            pseudocodeSteps()
         );
     }
 
-    function subPseudocodeHeader(
+    function pseudocodeHeader(
         uint256 tokenId,
-        SubAccent memory accent0,
-        SubAccent memory accent1
+        SubAccent memory accent0
     )
         internal
         pure
         returns (string memory)
     {
-        return string.concat(
+        string memory intro = string.concat(
             'SUB-DIV STRUCTURE #',
             toString(tokenId),
             '\n\n',
-            'Use landscape-oriented canvas. The wider the better.\n\n',
+            'Start with an empty canvas.\n\n'
+        );
+        string memory paletteLines = string.concat(
+            '- Use ',
+            palettePrimary(accent0.index),
+            ' as the primary and ',
+            paletteSecondary(accent0.index),
+            ' as the background color for the composition elements.\n',
+            '- Reserve ',
+            toFixed(SUB_ANIMATION_PADDING_RATIO * 100 * 100 / ONE, 2),
+            '% of the shorter canvas side as an inset on every edge; subdivide and animate only the inset rectangle.\n',
+            '- Draw each rectangle with a ',
+            toFixed(SUB_CONTOUR_WIDTH_RATIO * 100 * 100 / ONE, 2),
+            '% of the inset rectangle\'s shorter side contour in the contrasting palette color.\n',
+            '- Outline the inset rectangle with a one-pixel contrasting border.\n',
+            '- Large pieces (at least ',
+            toString(SUB_LARGE_LEAF_AREA_RATIO * 100 / ONE),
+            '% of the inset composition area) show their zero-based leaf index in the contrasting color.\n'
+        );
+        return string.concat(
+            intro,
             'Colors\n',
-            '- Accent 0, for the top half: ',
-            subDescribeAccent(accent0),
-            '.\n',
-            '- Accent 1, for the bottom half: ',
-            subDescribeAccent(accent1),
-            '.\n',
-            '- Other pieces use #050505 (near-black), #fff (white), #4a4a4a (gray), or the accent of their half.\n\n'
+            paletteLines,
+            toFixed(SUB_LEAF_INDEX_FONT_RATIO * 100 * 100 / ONE, 2),
+            '% of the inset rectangle\'s shorter side contrasting label at the top-left.\n\n'
         );
     }
 
-    function subPseudocodeSteps(uint256 minLeaf)
+    function pseudocodeSteps()
         internal
         pure
         returns (string memory)
     {
-        return string.concat(
+        string memory firstSteps = string.concat(
             'Steps\n',
-            '1. Fill the canvas with #111 (near-black).\n',
-            '2. Cut the full canvas once with a horizontal line, between 10% and 90% of its height. The top piece gets accent 0 and the bottom piece gets accent 1.\n',
-            '3. Keep cutting. Each rectangle is cut across its shape: wider than 1.25 times its height, a vertical line 50% of the time; taller than 1.25 times its width, 10%; otherwise 40%. If that direction would leave a side too short, cut the other way.\n',
-            '4. Cuts below the first one land near an edge, not in the middle: 2% to 10% or 90% to 98% along the cut. This leaves one large piece beside thin stripes.\n',
-            '5. The two halves of the first cut are always cut once more. After that, each rectangle has a ',
+            '1. Fill the canvas with the selected palette background color.\n',
+            '2. Inside the inset rectangle, cut once with a horizontal or vertical line, chosen with equal probability, between 10% and 90% along its length. The first piece gets palette primary and the second piece gets palette background.\n',
+            '3. Keep cutting. Each rectangle is cut across its shape: wider than 1.25 times its height, a vertical line 50% of the time; taller than 1.25 times its width, 10%; otherwise 40%. If that direction would leave a side too short, cut the other way.\n'
+        );
+        string memory middleSteps = string.concat(
+            '4. Cuts below the first one land near an edge, not in the middle: 2% to 10% or 90% to 98% along the cut. This leaves one large piece beside narrow pieces.\n',
+            '5. The two sides of the first cut are always cut once more. After that, each rectangle has a ',
             toString(SUB_SPLIT_PROBABILITY * 100 / ONE),
             '% chance of being cut again; otherwise it is a final piece. Stop at depth ',
             toString(SUB_MAX_DEPTH),
-            '.\n',
+            '.\n'
+        );
+        string memory colorSteps = string.concat(
             '6. No piece is thinner than ',
-            toString((minLeaf + ONE / 2) / ONE),
-            ' px (',
-            subFixed(SUB_MIN_LEAF_RATIO * 100 * 10 / ONE, 1),
-            '% of the shorter side). Rectangles too small to cut in either direction stay whole.\n',
-            '7. Color each final piece. The first final piece in each half is that half\'s accent. Every other piece is equally likely to be near-black, white, gray, or its half\'s accent.\n',
-            '8. Draw the final pieces over the background.\n\n'
-            'Optional improvements\n',
-            '- Add vertical movements to some of the individual pieces.\n',
-            '- Let the others vibrate, oscillate, blink deliberately\n',
-            '- Add sounds to the movements that indicate the energy level of the system\n',
-            '- Introduce other dynamic changes to the composition'
+            toFixed(SUB_MIN_LEAF_RATIO * 100 * 10 / ONE, 1),
+            '% of the inset rectangle\'s shorter side. Rectangles too small to cut in either direction stay whole.\n'
+        );
+        string memory drawSteps = string.concat(
+            '7. Color each final piece with the palette primary or background color.\n',
+            '8. Draw each final piece over the background in leaf order with a ',
+            toFixed(SUB_CONTOUR_WIDTH_RATIO * 100 * 100 / ONE, 2),
+            '% of the inset rectangle\'s shorter side contrasting contour.\n',
+            '9. Immediately after each piece at least ',
+            toString(SUB_LARGE_LEAF_AREA_RATIO * 100 / ONE),
+            '% of the inset composition area, draw its zero-based leaf index in an adjustable ',
+            toFixed(SUB_LEAF_INDEX_FONT_RATIO * 100 * 100 / ONE, 2),
+            '% of the inset rectangle\'s shorter side contrasting label at its top-left corner. This puts the label one z-order step above its piece and below subsequent pieces.\n\n',
+            'Optional Improvements\n',
+            '- About 65% of sufficiently tall pieces move vertically, upward or downward, with a randomly selected top or bottom edge deforming.\n',
+            '- Vertical movement waits 5 to 12 seconds between actions and rests frequently; movement eases to a stop rather than bouncing.\n',
+            '- Moving edges resize toward signed targets, waiting 12 to 24 seconds between changes and holding their reached size without oscillation.\n',
+            '- Leaves are grouped by side and horizontal band. Groups occasionally move 3% to 30% of the canvas width for 0.35 to 1.2 seconds, then ease to a stop; groups wait 7 to 15 seconds and wrap horizontally.\n',
+            '- On the first click, up to five moving pieces make a slow 25% to 45% movement over 1.2 to 3.2 seconds; each later click regenerates the composition and starts the same movement immediately.\n',
+            '- Other pieces blink deliberately, and movement/blink events make short sounds.'
+        );
+        return string.concat(
+            firstSteps,
+            string.concat(
+                middleSteps,
+                string.concat(colorSteps, drawSteps)
+            )
         );
     }
 
-    function subDescribeAccent(SubAccent memory accent)
+    function palettePrimary(uint256 index)
         internal
         pure
         returns (string memory)
     {
-        string memory intensity = accent.chroma >= 700
-            ? 'vivid'
-            : accent.chroma >= 450 ? 'rich' : 'soft';
-        string memory lightness = accent.lightness >= 800
-            ? 'light'
-            : accent.lightness >= 680 ? 'medium' : 'deep';
-        string memory warmth = accent.hue > 300 && accent.hue < 1100 ? 'warm' : 'cool';
-        return string.concat(
-            subColorString(accent),
-            ', a ',
-            intensity,
-            ' ',
-            lightness,
-            ' ',
-            warmth,
-            ' ',
-            subHueName(accent.hue)
-        );
+        if (index == 0) return '#000';
+        if (index == 1) return '#f00';
+        if (index == 2) return '#00d';
+        if (index == 3) return '#ddd';
+        if (index == 4) return '#ddd';
+        if (index == 5) return '#0d0';
+        if (index == 6) return '#ffb000';
+        if (index == 7) return '#fd0';
+        if (index == 8) return '#55ff55';
+        if (index == 9) return '#ff55ff';
+        if (index == 10) return '#00ffff';
+        if (index == 11) return '#fff';
+        if (index == 12) return '#fff';
+        if (index == 13) return '#009';
+        if (index == 14) return '#060';
+        if (index == 15) return '#000';
+        return '#060';
     }
 
-    function subColorString(SubAccent memory accent)
+    function paletteSecondary(uint256 index)
         internal
         pure
         returns (string memory)
     {
-        return string.concat(
-            'oklch(',
-            subFixed(accent.lightness, 3),
-            ' ',
-            subFixed(accent.chroma, 3),
-            ' ',
-            subFixed(accent.hue, 1),
-            ')'
-        );
+        if (index == 0) return '#ddd';
+        if (index == 1) return '#aaa';
+        if (index == 2) return '#ddd';
+        if (index == 3) return '#00d';
+        if (index == 4) return '#000';
+        if (index == 5) return '#061006';
+        if (index == 6) return '#100b00';
+        if (index == 7) return '#061018';
+        if (index == 8) return '#f00';
+        if (index == 9) return '#22d';
+        if (index == 10) return '#f0f';
+        if (index == 11) return '#f00';
+        if (index == 12) return '#000';
+        if (index == 13) return '#ffb000';
+        if (index == 14) return '#ffb000';
+        if (index == 15) return '#ffb000';
+        return '#ddd';
     }
 
-    function subHueName(uint256 hue) internal pure returns (string memory) {
-        if (hue < 300 || hue >= 3300) return 'red';
-        if (hue < 600) return 'orange';
-        if (hue < 1100) return 'yellow';
-        if (hue < 1700) return 'green';
-        if (hue < 2000) return 'cyan';
-        if (hue < 2600) return 'blue';
-        return 'purple';
-    }
-
-    function subVividAccent(SubRandom memory rng)
+    function selectedPalette(uint256 tokenId)
         internal
         pure
         returns (SubAccent memory accent)
     {
-        uint256 hue = subRandom(rng) * 360;
-        bool warm = hue > 30 * ONE && hue < 110 * ONE;
-        uint256 lightness = warm
-            ? subBetween(rng, 82e16, 92e16)
-            : subBetween(rng, 6e17, 75e16);
-        uint256 chroma = subBetween(rng, 28e16, 88e16);
-        accent.lightness = (lightness * 1000 + ONE / 2) / ONE;
-        accent.chroma = (chroma * 1000 + ONE / 2) / ONE;
-        accent.hue = (hue * 10 + ONE / 2) / ONE;
+        SubRandom memory rng = SubRandom(mixSeed(tokenId));
+        accent.index = random(rng) * SUB_PALETTE_COUNT / ONE;
     }
 
-    function subRandom(SubRandom memory rng) internal pure returns (uint256) {
+    function random(SubRandom memory rng) internal pure returns (uint256) {
         rng.state = (rng.state + 0x6d2b79f5) & UINT32_MASK;
         uint256 s = rng.state;
         uint256 t = ((s ^ (s >> 15)) * (s | 1)) & UINT32_MASK;
@@ -374,22 +426,14 @@ contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
         return ((t ^ (t >> 14)) & UINT32_MASK) * ONE / RANDOM_MODULUS;
     }
 
-    function subMixSeed(uint256 seed) internal pure returns (uint256) {
+    function mixSeed(uint256 seed) internal pure returns (uint256) {
         uint256 state = seed & UINT32_MASK;
         state = ((state ^ (state >> 16)) * 2_246_822_507) & UINT32_MASK;
         state = ((state ^ (state >> 13)) * 3_266_483_099) & UINT32_MASK;
         return (state ^ (state >> 16)) & UINT32_MASK;
     }
 
-    function subBetween(SubRandom memory rng, uint256 minimum, uint256 maximum)
-        internal
-        pure
-        returns (uint256)
-    {
-        return minimum + subRandom(rng) * (maximum - minimum) / ONE;
-    }
-
-    function subFixed(uint256 value, uint256 decimals)
+    function toFixed(uint256 value, uint256 decimals)
         internal
         pure
         returns (string memory)
