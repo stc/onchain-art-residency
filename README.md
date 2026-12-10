@@ -25,7 +25,10 @@ As part of the residency, I developed a working prototype of Subdivision Drawing
 
 As an important concept within the project, the distributed ledger is not primarily used to store the outcome of the artwork, instead it stores the conditions from which different interpretations can continually emerge.
 
-Rather than defining a single visual or audiovisual output, the initial score is stored on-chain as a pseudocode of instructions that describes the procedures needed to realize the artwork. This way, "Subdivision Drawings" remains open to future interpretations through different media and languages, even when today’s browser implementations become outdated.
+An example pseudocode, saved from the blockchain, that corresponds to token #15:
+![Pseudocode](assets/pseudo-code.jpg)
+
+Rather than defining a single visual or audiovisual output, this initial score is stored on-chain as a pseudocode of instructions that describes the procedures needed to realize the artwork. The first part of the instructions try to stay as exact as possible, in order to be able to reconstruct the exact proportions and colors of the initial composition. The closing part involves non-deterministic and unconventional instructions, that can be understood in a more open and unpredictable manner. This way, "Subdivision Drawings" remains open to future interpretations through different media and languages, even when today’s browser implementations become outdated.
 
 ## Selection of relevant examples of rulesets
 
