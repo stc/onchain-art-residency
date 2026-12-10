@@ -30,17 +30,24 @@ Another aspect of the artwork is an intended choice of working with the limits a
 
 - Sol Lewitt’s [Wall Drawing 49](https://www.researchgate.net/figure/Sol-LeWitt-diagram-for-A-Wall-Divided-Vertically-into-Fifteen-Equal-Parts-Each-with-a_fig1_304030943), 1970
 ![Sol LeWitt's Wall Drawing 70](assets/Lewitt-70.jpg)
+According to the principle of his work, LeWitt's wall drawings are usually executed by people other than the artist himself. He would therefore eventually use teams of assistants to create such works. Writing about making wall drawings, LeWitt himself observed in 1971 that _"each person draws a line differently and each person understands words differently"_.
 
 
 - Luna Maurer, Edo Paulus, Jonathan Puckey, Roel Wouters: [Conditional Design Workbook](https://conditionaldesign.org/workshops/conditional-design-workbook/), 2013
 ![Conditional Design](assets/conditional-design.jpg)
+A design strategy, which is defined by playfully designed sets of rules and conditions that stimulate collaboration between participants and lead to unpredictable outcomes.
 
 - László Moholy-Nagy: EM1 & [EM2](https://www.moma.org/collection/works/78747) and EM3 (Telephone Pictures), 1923
 ![EM1](assets/moholy-telephone.jpg)
     _“I ordered by telephone from a sign factory five paintings in porcelain enamel,”_ explained Moholy-Nagy, describing how he outsourced the production for this series. _“One of the pictures was delivered in three different sizes, so that I could study the subtle differences in the color relations caused by the enlargement and reduction.”_ (in: MoMA collections)
 
+- Brian Eno & Peter Schmidt: [Oblique Strategies](https://www.kevincann.com/oblique-strategies-brian-eno-peter-schmidt/), 1975
+![Oblique Strategies](assets/oblique.jpg)
+    A method for problem-solving in creativity, created by the musician Brian Eno and the artist Peter Schmidt and first published in 1975. It consists of a deck of cards, each offering a challenging constraint intended to encourage lateral thinking and break writer's block.
+
 - Yoko Ono: [Instructions](https://monoskop.org/images/archive/6/64/20190320203953!Ono_Yoko_Grapefruit_A_Book_of_Instructions_and_Drawings_2000.pdf), 1964
 ![Travel Piece](assets/ono-travel.jpg) 
+    A series of "event scores" that replace the physical work of art – the traditional stock-in-trade of artists – with instructions that an individual may, or may not, wish to enact.
 
 
 ## Notes on Related Art Practice
