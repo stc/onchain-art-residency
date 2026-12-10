@@ -18,69 +18,14 @@ Another aspect of the artwork is an intended choice of working with the limits a
 
 The artwork I was working on for the residency is a generative experiment, built from a collection of recursive geometric subdivision structures. In the series, each piece is associated with a unique number, that is derived from the blockchain, at the time of the minting (creation) of the artwork. This seed deterministically controls the layout, colors, and behavior of its animation. The artwork begins with an empty canvas and repeatedly cuts each region into smaller rectangles. Some final pieces move, blink, or respond with sound, turning the static structure into a living drawing.
 
-![SUB-DIV-DRAW-001](assets/sub-div-draw-001.png)
 ![SUB-DIV-DRAW-002](assets/sub-div-draw-002.png)
+![SUB-DIV-DRAW-001](assets/sub-div-draw-001.png)
 
 As part of the residency, I developed a working prototype of Subdivision Drawings, which can be tried [online here](https://entangled.tools/subdivision-drawings/). This version is implemented on the [Ethereum Sepolia testnet](https://sepolia.etherscan.io/address/0xc591ca2b5ee9B5b0BB2F497816ebD341Bd94C68C), and all the preview SVGs, the live animations with the sounds and the pseudocode are derived directly from the smart contract, there is no external server involved in storing any parts of the project.
 
 As an important concept within the project, the distributed ledger is not primarily used to store the outcome of the artwork, instead it stores the conditions from which different interpretations can continually emerge.
 
 Rather than defining a single visual or audiovisual output, the initial score is stored on-chain as a pseudocode of instructions that describes the procedures needed to realize the artwork. This way, "Subdivision Drawings" remains open to future interpretations through different media and languages, even when today’s browser implementations become outdated.
-
-An example pseudocode, derived from the artwork:
-
-```
-SUB-DIV STRUCTURE #15
-
-Start with an empty canvas.
-
-Colors
-
-- Use #000 as the primary and #ffb000 as the background color for the composition elements.
-
-- Reserve 4.00% of the shorter canvas side as an inset on every edge; subdivide and animate only the inset rectangle.
-
-- Draw each rectangle with a 0.10% of the inset rectangle's shorter side contour in the contrasting palette color.
-
-- Outline the inset rectangle with a one-pixel contrasting border.
-
-- Large pieces (at least 2% of the inset composition area) show their zero-based leaf index in the contrasting color. 1.33% of the inset rectangle's shorter side contrasting label at the top-left.
-
-Steps
-
-1. Fill the canvas with the selected palette background color.
-
-2. Inside the inset rectangle, cut once with a horizontal or vertical line, chosen with equal probability, between 10% and 90% along its length. The first piece gets palette primary and the second piece gets palette background.
-
-3. Keep cutting. Each rectangle is cut across its shape: wider than 1.25 times its height, a vertical line 50% of the time; taller than 1.25 times its width, 10%; otherwise 40%. If that direction would leave a side too short, cut the other way.
-
-4. Cuts below the first one land near an edge, not in the middle: 2% to 10% or 90% to 98% along the cut. This leaves one large piece beside narrow pieces.
-
-5. The two sides of the first cut are always cut once more. After that, each rectangle has a 96% chance of being cut again; otherwise it is a final piece. Stop at depth 8.
-
-6. No piece is thinner than 0.6% of the inset rectangle's shorter side. Rectangles too small to cut in either direction stay whole.
-
-7. Color each final piece with the palette primary or background color.
-
-8. Draw each final piece over the background in leaf order with a 0.10% of the inset rectangle's shorter side contrasting contour.
-
-9. Immediately after each piece at least 2% of the inset composition area, draw its zero-based leaf index in an adjustable 1.33% of the inset rectangle's shorter side contrasting label at its top-left corner. This puts the label one z-order step above its piece and below subsequent pieces.
-
-Optional Improvements
-- About 65% of sufficiently tall pieces move vertically, upward or downward, with a randomly selected top or bottom edge deforming.
-
-- Vertical movement waits 5 to 12 seconds between actions and rests frequently; movement eases to a stop rather than bouncing.
-
-- Moving edges resize toward signed targets, waiting 12 to 24 seconds between changes and holding their reached size without oscillation.
-
-- Leaves are grouped by side and horizontal band. Groups occasionally move 3% to 30% of the canvas width for 0.35 to 1.2 seconds, then ease to a stop; groups wait 7 to 15 seconds and wrap horizontally.
-
-- On the first click, up to five moving pieces make a slow 25% to 45% movement over 1.2 to 3.2 seconds; each later click regenerates the composition and starts the same movement immediately.
-
-- Other pieces blink deliberately, and movement/blink events make short sounds.
-
-```
-
 
 ## Selection of relevant examples of rulesets
 
