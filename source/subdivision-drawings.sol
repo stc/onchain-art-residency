@@ -7,8 +7,8 @@ import "@openzeppelin/contracts/token/common/ERC2981.sol";
 
 contract SubdivisionDrawings is ERC721, ERC2981, Ownable {
     uint256 private constant RANDOM_MODULUS = 4_294_967_296;
-    uint256 private constant MAX_PUBLIC_TOKEN_ID = 64;
-    uint256 private constant MAX_WALLET_TOKENS = 32;
+    uint256 private constant MAX_PUBLIC_TOKEN_ID = 16;
+    uint256 private constant MAX_WALLET_TOKENS = 16;
     uint256 private constant UINT32_MASK = 0xffffffff;
     uint256 private constant ONE = 1e18;
     uint256 private constant SUB_MAX_DEPTH = 8;
