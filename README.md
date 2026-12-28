@@ -14,22 +14,6 @@ In the case of the proposed work, there is no third party participant involved i
 
 Another aspect of the artwork is an intended choice of working with the limits and constraints of the blockchain in terms of storage size and the way archived data is associated with memory. As opposed to contemporary mainstream computational culture, where the motivation of production lies in concepts like infinite growth, consumerism and accelerating progress, the situated alternative proposed here is focusing on simplicity, resilience and the practice of long term preservation, using completely transparent, decentralized infrastructures.
 
-## Subdivision Drawings
-
-The artwork I was working on for the residency is a generative experiment, built from a collection of recursive geometric subdivision structures. In the series, each piece is associated with a unique number, that is derived from the blockchain, at the time of the minting (creation) of the artwork. This seed deterministically controls the layout, colors, and behavior of its animation. The artwork begins with an empty canvas and repeatedly cuts each region into smaller rectangles. Some final pieces move, blink, or respond with sound, turning the static structure into a living drawing.
-
-![SUB-DIV-DRAW-002](assets/sub-div-draw-002.png)
-![SUB-DIV-DRAW-001](assets/sub-div-draw-001.png)
-
-As part of the residency, I developed a working prototype of Subdivision Drawings, which can be tried [online here](https://entangled.tools/subdivision-drawings/). This version is implemented on the [Ethereum Sepolia testnet](https://sepolia.etherscan.io/address/0xc591ca2b5ee9B5b0BB2F497816ebD341Bd94C68C), and all the preview SVGs, the live animations with the sounds and the pseudocode are derived directly from the smart contract, there is no external server involved in storing any parts of the project.
-
-As an important concept within the project, the distributed ledger is not primarily used to store the outcome of the artwork, instead it stores the conditions from which different interpretations can continually emerge.
-
-An example pseudocode, saved from the blockchain, that corresponds to token #15:
-![Pseudocode](assets/pseudo-code.jpg)
-
-Rather than defining a single visual or audiovisual output, this initial score is stored on-chain as a pseudocode of instructions that describes the procedures needed to realize the artwork. The first part of the instructions try to stay as exact as possible, in order to be able to reconstruct the exact proportions and colors of the initial composition. The closing part involves non-deterministic and unconventional instructions, that can be understood in a more open and unpredictable manner. This way, "Subdivision Drawings" remains open to future interpretations through different media and languages, even when today’s browser implementations become outdated.
-
 ## Selection of relevant ruleset examples
 
 - Sol Lewitt’s [Wall Drawing 49](https://www.researchgate.net/figure/Sol-LeWitt-diagram-for-A-Wall-Divided-Vertically-into-Fifteen-Equal-Parts-Each-with-a_fig1_304030943), 1970
@@ -52,6 +36,24 @@ A design strategy, which is defined by playfully designed sets of rules and cond
 - Yoko Ono: [Instructions](https://monoskop.org/images/archive/6/64/20190320203953!Ono_Yoko_Grapefruit_A_Book_of_Instructions_and_Drawings_2000.pdf), 1964
 ![Travel Piece](assets/ono-travel.jpg) 
     A series of "event scores" that replace the physical work of art – the traditional stock-in-trade of artists – with instructions that an individual may, or may not, wish to enact.
+    
+## Subdivision Drawings
+
+The artwork I was working on for the residency is a generative experiment, built from a collection of recursive geometric subdivision structures. In the series, each piece is associated with a unique number, that is derived from the blockchain, at the time of the minting (creation) of the artwork. This seed deterministically controls the layout, colors, and behavior of its animation. The artwork begins with an empty canvas and repeatedly cuts each region into smaller rectangles. Some final pieces move, blink, or respond with sound, turning the static structure into a living drawing.
+
+![SUB-DIV-DRAW-002](assets/sub-div-draw-002.png)
+![SUB-DIV-DRAW-001](assets/sub-div-draw-001.png)
+
+As part of the residency, I developed a working prototype of Subdivision Drawings, which can be tried [online here](https://entangled.tools/subdivision-drawings/). This version is implemented on the [Ethereum Sepolia testnet](https://sepolia.etherscan.io/address/0xc591ca2b5ee9B5b0BB2F497816ebD341Bd94C68C), and all the preview SVGs, the live animations with the sounds and the pseudocode are derived directly from the smart contract, there is no external server involved in storing any parts of the project.
+
+As an important concept within the project, the distributed ledger is not primarily used to store the outcome of the artwork, instead it stores the conditions from which different interpretations can continually emerge.
+
+An example pseudocode, saved from the blockchain, that corresponds to token #15:
+![Pseudocode](assets/pseudo-code.jpg)
+
+Rather than defining a single visual or audiovisual output, this initial score is stored on-chain as a pseudocode of instructions that describes the procedures needed to realize the artwork. The first part of the instructions try to stay as exact as possible, in order to be able to reconstruct the exact proportions and colors of the initial composition. The closing part involves non-deterministic and unconventional instructions, that can be understood in a more open and unpredictable manner. This way, "Subdivision Drawings" remains open to future interpretations through different media and languages, even when today’s browser implementations become outdated.
+
+
 
 
 ## Notes, Readings and Related Art Practice
