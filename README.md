@@ -30,7 +30,7 @@ An example pseudocode, saved from the blockchain, that corresponds to token #15:
 
 Rather than defining a single visual or audiovisual output, this initial score is stored on-chain as a pseudocode of instructions that describes the procedures needed to realize the artwork. The first part of the instructions try to stay as exact as possible, in order to be able to reconstruct the exact proportions and colors of the initial composition. The closing part involves non-deterministic and unconventional instructions, that can be understood in a more open and unpredictable manner. This way, "Subdivision Drawings" remains open to future interpretations through different media and languages, even when today’s browser implementations become outdated.
 
-## Selection of relevant examples of rulesets
+## Selection of relevant ruleset examples
 
 - Sol Lewitt’s [Wall Drawing 49](https://www.researchgate.net/figure/Sol-LeWitt-diagram-for-A-Wall-Divided-Vertically-into-Fifteen-Equal-Parts-Each-with-a_fig1_304030943), 1970
 ![Sol LeWitt's Wall Drawing 70](assets/Lewitt-70.jpg)
