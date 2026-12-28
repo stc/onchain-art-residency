@@ -54,3 +54,19 @@ A design strategy, which is defined by playfully designed sets of rules and cond
     A series of "event scores" that replace the physical work of art – the traditional stock-in-trade of artists – with instructions that an individual may, or may not, wish to enact.
 
 
+## Notes on Related Art Practice
+
+- Sol Lewitt: [Paragraphs on Conceptual Art](https://mma.pages.tufts.edu/fah188/sol_lewitt/paragraphs%20on%20conceptual%20art.htm)
+- Olia Lialina: [Interview in RightClickSave](https://www.rightclicksave.com/article/an-interview-with-olia-lialina)
+- Daniel Temkin: [esoteric.codes](https://esoteric.codes/)
+- Kei Kreutler: [Artificial Memory](https://summerofprotocols.com/artificial-memory-web)
+- Maxwell Neely-Cohen: [Century-Scale Storage](https://lil.law.harvard.edu/century-scale-storage/)
+- Rafael Lozano-Hemmer: [Best practices for conservation of media art from an artist's perspective](https://github.com/antimodular/Best-practices-for-conservation-of-media-art)
+- Luis D Rivero Moreno: [Art On The Chain? On the possibilities of new media art preservation on the Web3](https://www.tandfonline.com/doi/full/10.1080/14626268.2024.2348035)
+- Primavera De Filippi, Peter Bauman: [Protocol Art and World Building](https://www.lerandom.art/editorial/living-aesthetics-a-grammar-of-protocol-art-and-worldbuilding)
+- Matteo Pasquinelli: [Three Thousand Years of Algorithmic Rituals](https://www.e-flux.com/journal/101/273221/three-thousand-years-of-algorithmic-rituals-the-emergence-of-ai-from-the-computation-of-space)
+- Ville-Matias Heikkilä: [PermaComputing Wiki](https://permacomputing.net/permacomputing/)
+- Aymeric Mansoux: [Permacomputing Aesthetics](https://monoskop.org/Permacomputing_Aesthetics)
+- Adrien Cornelissen: [Permacomputing, ephemeral trend or lasting phenomenon?](https://hacnumedia.org/en/permacomputing-ephemeral-trend-or-lasting-phenomenon/)
+
+View some relevant, selected parts of the research texts at the [quotes](https://github.com/stc/onchain-art-residency/blob/main/assets/research-quotes.md) section of the repository. 
