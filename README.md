@@ -54,7 +54,7 @@ A design strategy, which is defined by playfully designed sets of rules and cond
     A series of "event scores" that replace the physical work of art – the traditional stock-in-trade of artists – with instructions that an individual may, or may not, wish to enact.
 
 
-## Notes on Related Art Practice
+## Notes, Readings and Related Art Practice
 
 - Sol Lewitt: [Paragraphs on Conceptual Art](https://mma.pages.tufts.edu/fah188/sol_lewitt/paragraphs%20on%20conceptual%20art.htm)
 - Olia Lialina: [Interview in RightClickSave](https://www.rightclicksave.com/article/an-interview-with-olia-lialina)
